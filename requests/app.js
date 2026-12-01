@@ -66,7 +66,7 @@
    return await rpc(client,'req_public_finish_file',{p_token:token,p_attachment_id:reserved.id});
   }catch{if(reserved){try{await rpc(client,'req_public_cancel_file',{p_token:token,p_attachment_id:reserved.id});}catch{}}throw Error('Attachment not confirmed. Reload to recover a pending upload before trying again.');}
  }
- function composeURI(id){if(typeof id!=='string'||!(/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/).test(id))throw new Error('Invalid request identifier.');return '360requests://compose/'+id;}
+ function composeURI(id){if(typeof id!=='string'||!(/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/).test(id))throw new Error('Invalid request identifier.');return 'requests360://compose/'+id;}
  async function boot(){
   const doc=root.document,app=doc.getElementById('app'),notice=doc.getElementById('notice');
   let client,task,saver,owner=false,busy=false,uploading=false,batch='active',activeStatus='all';

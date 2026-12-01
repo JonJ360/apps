@@ -70,7 +70,7 @@ def register():
     protocol_python = Path(config['outlook_python']).with_name('pythonw.exe')
     if not protocol_python.is_file(): protocol_python = Path(config['outlook_python'])
     command = protocol_command(protocol_python, Path(__file__).with_name('compose.py').resolve())
-    base = r'Software\Classes\360requests'
+    base = r'Software\Classes\requests360'
     # Do not take over another existing handler, even if its command is malformed.
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, base + r'\shell\open\command') as key:

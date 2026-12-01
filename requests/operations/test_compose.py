@@ -112,17 +112,17 @@ class ComposeTests(unittest.TestCase):
         out = io.StringIO()
         with patch.object(compose, 'load_config', side_effect=AssertionError('must not load')):
             with contextlib.redirect_stderr(out):
-                self.assertEqual(compose.main(['360requests://compose/' + ID + '?token=secret']), 1)
+                self.assertEqual(compose.main(['requests360://compose/' + ID + '?token=secret']), 1)
         self.assertNotIn('secret', out.getvalue())
         self.assertNotIn(ID, out.getvalue())
 
     def test_strict_uri(self):
         self.assertTrue(hasattr(compose, 'parse_uri'), 'strict URI parser missing')
-        self.assertEqual(compose.parse_uri('360requests://compose/' + ID), ID)
-        for uri in ['360requests://compose/' + ID + '?x=1', 'mailto:a@b.com',
-                    '360requests://compose/' + ID.upper(), '360requests://compose/' + ID + '/',
-                    '360requests://compose/%31' + ID[1:], '360requests://compose/' + ID + '#x',
-                    '360requests://compose/' + ID + '\n']:
+        self.assertEqual(compose.parse_uri('requests360://compose/' + ID), ID)
+        for uri in ['requests360://compose/' + ID + '?x=1', 'mailto:a@b.com',
+                    'requests360://compose/' + ID.upper(), 'requests360://compose/' + ID + '/',
+                    'requests360://compose/%31' + ID[1:], 'requests360://compose/' + ID + '#x',
+                    'requests360://compose/' + ID + '\n']:
             with self.assertRaises(ValueError): compose.parse_uri(uri)
 
 if __name__ == '__main__': unittest.main()

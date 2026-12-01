@@ -42,8 +42,8 @@ Populate `verified_greeting_map` with an evidenced literal greeting (e.g. `Daisy
 
 1. Put reviewed config source and evidence under local root. Run approved Outlook Python `compose_install.py provision --config-source ABSOLUTE_LOCAL_CONFIG_SOURCE`. It creates a random 32-byte capability, user-scoped DPAPI key blob and config exclusively; only SHA256 is printed. No production SQL or registry mutation is performed by this action. Existing key/config are never replaced. Parent may instead provision compatible raw user-DPAPI blob/config itself.
 2. Deploy `../supabase/compose.sql` after requests/notifications/share-links SQL. Provision printed hash separately in protected `req_notification_keys` under name `compose`; do not reuse dispatcher key. RPC reads only id/title/instructions/recipient/status/expires_at/stable share token and rejects expired/submitted/closed tasks. No other grants change.
-3. Explicitly run `compose_install.py register` only after verifying the approved Python/config. It writes/readbacks HKCU `Software/Classes/360requests` URL Protocol with quoted Python/script/`%1`. Existing different command is preserved. Nothing auto-installs on import.
-4. Parent alone performs actual native Outlook/signature/live-RPC tests. Invoke `compose.py "360requests://compose/CANONICAL-LOWERCASE-UUID"`. Exactly one URI argument; no query, fragment, encoded UUID, body, recipient, token, mailto, or alternative action accepted. No Desktop/browser/mailto fallback.
+3. Explicitly run `compose_install.py register` only after verifying the approved Python/config. It writes/readbacks HKCU `Software/Classes/requests360` URL Protocol with quoted Python/script/`%1`. Existing different command is preserved. Nothing auto-installs on import.
+4. Parent alone performs actual native Outlook/signature/live-RPC tests. Invoke `compose.py "requests360://compose/CANONICAL-LOWERCASE-UUID"`. Exactly one URI argument; no query, fragment, encoded UUID, body, recipient, token, mailto, or alternative action accepted. No Desktop/browser/mailto fallback.
 
 ## Draft safety / recovery
 

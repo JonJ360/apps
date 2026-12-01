@@ -1,6 +1,6 @@
 {
   "name": "360-requests",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "scripts": {
     "test": "node --test tests/frontend.test.mjs && node tests/security.mjs && python -m unittest discover -s tests -p test_notifier.py"

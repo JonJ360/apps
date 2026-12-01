@@ -3,6 +3,20 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 const load=()=>require('../app.js');
+test('recipient links are canonical, stable and reject malformed capabilities',()=>{
+ const {recipientLink}=load();const token='a'.repeat(64);
+ assert.equal(recipientLink(token),'https://jonj360.github.io/apps/requests/#task='+token);
+ assert.equal(recipientLink(token),recipientLink(token));
+ for(const invalid of ['bad',token+'&x=1','',null])assert.throws(()=>recipientLink(invalid));
+});
+test('batch partitions are disjoint and Submitted stays Active until explicit close',()=>{
+ const {requestsInBatch}=load();const rows=['open','in_progress','needs_clarification','submitted','closed'].map(status=>({status}));
+ assert.deepEqual(requestsInBatch(rows,'active').map(r=>r.status),['open','in_progress','needs_clarification','submitted']);
+ assert.deepEqual(requestsInBatch(rows,'closed').map(r=>r.status),['closed']);
+ assert.deepEqual(requestsInBatch(rows,'active','submitted').map(r=>r.status),['submitted']);
+ assert.equal(requestsInBatch(rows,'closed','submitted').length,1);
+ assert.deepEqual(rows.map(r=>r.status),['open','in_progress','needs_clarification','submitted','closed']);
+});
 test('create payload parses quoted TSV/CSV and separates response columns',()=>{
  const {createPayload}=load();
  const p=createPayload({title:'Review',recipient:'Recipient',instructions:'Please review',source:'Account,Description\n001,"one, two"\n002,three',fields:'Response\nNext action',expires:''});

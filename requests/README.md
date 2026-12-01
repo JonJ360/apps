@@ -1,14 +1,14 @@
-# 360 Requests — v1.0.0
+# 360 Requests — v1.1.0
 
 Reusable private-link worksheets in the existing 360 Hub. Frontend: `https://jonj360.github.io/apps/requests/`. Live publishing is tracked by the parent release receipt; this README alone is not deployment proof.
 
 ## Access and data
 
 - Owner dashboard reuses `../shared-session.js` and server-verifies the existing 360 identity. Only the configured exact owner UID can run `req_owner`.
-- Respondents have no accounts. Links carry a 64-hex random capability in the URL fragment. The database stores only its SHA-256 hash. Possession grants access to that task; it does **not** verify the respondent's identity.
+- Respondents have no accounts. A private 64-hex capability in the URL fragment opens only that worksheet, not the Hub/dashboard. Legacy random links are stored only as SHA-256 hashes. Owner-retrievable links are HMAC-SHA256 derived from task UUID, current token hash and a separate private server key; no per-task raw token is stored. Possession grants access to that task; it does **not** verify the respondent's identity.
 - Requests, source rows, answers, status and submitted snapshots live in the existing Supabase project under `req_tasks`, `req_attachments`, `req_events`. No business rows or real task links belong in this public repository.
 - Private attachments use the `request-files` bucket. Database RLS policies validate the task capability from `x-request-token`; source fields cannot be edited through respondent RPCs. Public object URLs are disabled.
-- Owner can rotate a link, close or reopen a task, and inspect submission history. Optional expiration is chosen when creating a task. Rotation invalidates the old link; a closed task remains readable but cannot be edited. Links are not recoverable from the database: copy a newly generated link or rotate it.
+- Owner dashboard separates **Active** and **Closed** batches. Each main row shows the private recipient URL and **Copy recipient link**; request details provide the same link. Copy/reopen retrieves the same link and never rotates it. **Move to Closed** retains answers, private files and history and makes the worksheet read-only; **Move to Active** reopens it. Explicit rotation revokes both original and derived links. Optional expiration is chosen at creation. Never rotate a link merely to retrieve/copy it.
 - No GP access, journal entries, automatic accounting decisions or email sending exists in this app.
 
 ## Recipient workflow
@@ -37,6 +37,6 @@ node --test ../tests/*.test.cjs
 
 ## Database rollout
 
-Apply `supabase/requests.sql` once, then `supabase/notifications.sql`; inspect exact catalog ACL/RLS/policies afterward. Explicitly revoke **all** inherited privileges on the new tables, sequences and functions without changing global defaults or unrelated objects. In particular, Supabase public defaults may include TRUNCATE/REFERENCES/TRIGGER/MAINTAIN despite RLS.
+Apply `supabase/requests.sql` once, then `supabase/notifications.sql`, then `supabase/share-links.sql`. The share-link migration checks exact known function preimages, preserves existing function ACLs and legacy links, and fully revokes the new internal `req_share_token` helper from public roles. The protected `req_notification_keys` row named `recipient_links` holds a random HMAC key (despite the historical `token_hash` column name); never expose/reset it. It is distinct from the dispatcher row, whose value remains a token hash. Inspect exact catalog ACL/RLS/policies afterward. Explicitly revoke **all** inherited privileges on the new tables, sequences and functions without changing global defaults or unrelated objects. In particular, Supabase public defaults may include TRUNCATE/REFERENCES/TRIGGER/MAINTAIN despite RLS.
 
 The released Requests schema also has two scoped corrective migrations: CAS raises `PT409` rather than serialization error40001 (PostgREST can retry40001), and Storage admission accepts preflight `metadata.contentLength` as well as persisted `metadata.size`. Browser uploads use raw ArrayBuffer, not multipart FormData, so reservation size matches preflight length. Verify actual HTTP uploads and byte-for-byte private downloads, not only isolated SQL tests.

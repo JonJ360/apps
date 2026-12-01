@@ -1,0 +1,11 @@
+{
+  "name": "360-requests",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/frontend.test.mjs && node tests/security.mjs && python -m unittest discover -s tests -p test_notifier.py"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.3.14"
+  }
+}

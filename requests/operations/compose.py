@@ -162,7 +162,8 @@ def helper(config, script, arguments):
     env['TMPDIR'] = str(root_path() / 'scratch')
     Path(env['TMPDIR']).mkdir(parents=True, exist_ok=True)
     result = subprocess.run([config['outlook_python'], str(Path(config['helper_dir']) / script), *arguments],
-        capture_output=True, text=True, encoding='utf-8', timeout=120, env=env, check=False)
+        capture_output=True, text=True, encoding='utf-8', timeout=120, env=env, check=False,
+        creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
     if result.returncode:
         directory = root_path() / 'failures'; directory.mkdir(parents=True, exist_ok=True)
         write_new(directory / (uuid.uuid4().hex + '.json'), {'helper': script, 'returncode': result.returncode, 'stdout': result.stdout, 'stderr': result.stderr})

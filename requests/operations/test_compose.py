@@ -15,6 +15,19 @@ if spec.loader and Path(spec.origin).exists(): spec.loader.exec_module(compose)
 ID = '12345678-1234-1234-1234-123456789abc'
 
 class ComposeTests(unittest.TestCase):
+    def test_helper_requests_no_console_window(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(compose,'root_path',return_value=Path(tmp)), patch.object(compose.subprocess,'run') as run:
+            run.return_value.returncode=0
+            compose.helper({'outlook_python':sys.executable,'helper_dir':tmp},'unused.py',[])
+            self.assertEqual(run.call_args.kwargs.get('creationflags'),getattr(compose.subprocess,'CREATE_NO_WINDOW',0))
+
+    @unittest.skipUnless(sys.platform=='win32','Windows console verification')
+    def test_real_helper_has_no_console_and_retains_output(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(compose,'root_path',return_value=Path(tmp)):
+            Path(tmp,'probe.py').write_text('import ctypes;print(ctypes.windll.kernel32.GetConsoleWindow())',encoding='utf-8')
+            result=compose.helper({'outlook_python':sys.executable,'helper_dir':tmp},'probe.py',[])
+            self.assertEqual(result.stdout.strip(),'0')
+
     def task(self):
         return {'id': ID, 'title': 'Task title', 'instructions': '{link} literal owner instructions',
                 'recipient': 'daisy@example.com', 'status': 'open', 'expires_at': None, 'token': 'a'*64}

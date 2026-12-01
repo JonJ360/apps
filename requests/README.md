@@ -1,4 +1,9 @@
-# 360 Requests — v1.1.0
+# 360 Requests — v1.2.0
+
+## Native Outlook email handoff
+The primary **Email request** action opens an unsent native Outlook draft on Jon's configured Windows PC. A separate **Copy recipient link** remains. Only the canonical request UUID goes through `360requests://compose/<uuid>`; no private capability, message text or credentials appear in that URI. A DPAPI-protected local connector retrieves minimal request purpose/instructions and its private link through a narrow read-only capability RPC, then uses shared voice/signature/draft helpers. It does not send. Browser external-app confirmation may appear. Other PCs need their own approved connector; do not promise a generic mailto will preserve the photo signature. Closed/submitted/expired tasks cannot start a new invitation. Normal requests and submitted answers remain cloud-backed when the connector is not running.
+
+Explicit native-connector installation approval and template evidence are retained in the Requests Documents evidence folder. Actual runtime private links, local capability, candidate bodies and draft manifests belong under local AppData, never Git or OneDrive. Keep body wording short, include literal task purpose and fill/attach/submit steps, and preserve the existing Outlook photo signature. Never guess addresses from display names or silently overwrite an edited draft. No automated SEND.
 
 Reusable private-link worksheets in the existing 360 Hub. Frontend: `https://jonj360.github.io/apps/requests/`. Live publishing is tracked by the parent release receipt; this README alone is not deployment proof.
 

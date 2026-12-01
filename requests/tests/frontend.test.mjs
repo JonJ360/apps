@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 const load=()=>require('../app.js');
+test('native email handoff contains only canonical task ID, never link or message contents',()=>{
+ const {composeURI}=load();const id='ba0e04f9-d82c-4694-a5e8-a2357ad60586';assert.equal(composeURI(id),'360requests://compose/'+id);
+ for(const bad of [null,'','../escape',id+'?token=private',id+'#private',id+'\n'])assert.throws(()=>composeURI(bad));
+});
 test('recipient links are canonical, stable and reject malformed capabilities',()=>{
  const {recipientLink}=load();const token='a'.repeat(64);
  assert.equal(recipientLink(token),'https://jonj360.github.io/apps/requests/#task='+token);

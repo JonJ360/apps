@@ -66,6 +66,7 @@
    return await rpc(client,'req_public_finish_file',{p_token:token,p_attachment_id:reserved.id});
   }catch{if(reserved){try{await rpc(client,'req_public_cancel_file',{p_token:token,p_attachment_id:reserved.id});}catch{}}throw Error('Attachment not confirmed. Reload to recover a pending upload before trying again.');}
  }
+ function composeURI(id){if(typeof id!=='string'||!(/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/).test(id))throw new Error('Invalid request identifier.');return '360requests://compose/'+id;}
  async function boot(){
   const doc=root.document,app=doc.getElementById('app'),notice=doc.getElementById('notice');
   let client,task,saver,owner=false,busy=false,uploading=false,batch='active',activeStatus='all';
@@ -79,13 +80,14 @@
   const heading=(title,subtitle)=>{app.replaceChildren();const section=el('section',undefined,'page-heading');section.append(el('p',owner?'OWNER WORKSPACE':'YOUR TASK','eyebrow'),el('h1',title),el('p',subtitle));app.append(section);};
   const reload=()=>{if(saver?.dirty&&!root.confirm('Unsaved responses will be lost. Copy them before reloading. Continue?'))return;root.location.reload();};
   const download=async file=>safeAction(async()=>{const result=await client.storage.from('request-files').download(file.path);if(result.error)throw Error('Download unavailable. The task may have expired or access may have changed.');const url=URL.createObjectURL(result.data),a=el('a');a.href=url;a.download=file.name;a.rel='noreferrer';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);message('Download prepared.');});
-  function recipientLinkRow(value){
+  function emailButton(data){const b=button('Email request',()=>{root.location.assign(composeURI(data.id));message('Opening Outlook. Review the email before sending. This PC needs the 360 Requests Outlook connector.');},'primary');b.disabled=['closed','submitted'].includes(data.status)||(data.expires_at&&new Date(data.expires_at)<=new Date());if(b.disabled)b.title='Move this request to Active or reopen it before emailing.';return b;}
+  function recipientLinkRow(value,data){
    const row=el('div',undefined,'recipient-link-row'),input=el('input');input.readOnly=true;input.value=recipientLink(value);input.setAttribute('aria-label','Recipient link');
-   row.append(input,button('Copy recipient link',()=>safeAction(async()=>{await root.navigator.clipboard.writeText(input.value);message('Recipient link copied.');})));return row;
+   row.append(input);if(data)row.append(emailButton(data));row.append(button('Copy recipient link',()=>safeAction(async()=>{await root.navigator.clipboard.writeText(input.value);message('Recipient link copied.');})));return row;
   }
   function showLink(result){
    task=result.request;
-   const panel=el('section',undefined,'panel share-panel');panel.append(el('h2','Private recipient link'),el('p','Anyone with this link can access this task until it expires or is rotated. You can copy it again from the request list.'),recipientLinkRow(result.token),button('Dismiss link',()=>panel.remove()));app.prepend(panel);
+   const panel=el('section',undefined,'panel share-panel');panel.append(el('h2','Private recipient link'),el('p','Anyone with this link can access this task until it expires or is rotated. You can copy it again from the request list.'),recipientLinkRow(result.token,result.request),button('Dismiss link',()=>panel.remove()));app.prepend(panel);
    result.token=null;
   }
   function worksheet(data){
@@ -93,7 +95,7 @@
    const locked=owner||['submitted','closed'].includes(data.status)||(data.expires_at&&new Date(data.expires_at)<=new Date());
    const overview=el('section',undefined,'panel');const meta=el('div',undefined,'toolbar');meta.append(el('span',data.status,'badge'),el('span','Updated '+new Date(data.updated_at).toLocaleString()));if(data.expires_at)meta.append(el('span','Expires '+new Date(data.expires_at).toLocaleString()));overview.append(meta,el('p',data.instructions||'No additional instructions.','instructions'));app.append(overview);
    const controls=el('div',undefined,'toolbar');controls.append(button('Reload latest',reload));
-   if(owner){controls.append(button('Copy recipient link',()=>safeAction(async()=>{const result=await ownerRPC('link',data.id);await root.navigator.clipboard.writeText(recipientLink(result.token));message('Recipient link copied.');})));controls.append(button('Submission history',()=>safeAction(async()=>{const events=await ownerRPC('history',data.id);heading('Request history',data.title);app.append(button('Back to worksheet',()=>worksheet(data)));for(const event of events){const detail=el('details',undefined,'panel');detail.append(el('summary',`${new Date(event.created_at).toLocaleString()} · ${event.kind} · version ${event.version}`));if(event.kind==='submitted')detail.append(el('pre',JSON.stringify(event.snapshot,null,2)));app.append(detail);}})),button('All requests',()=>safeAction(dashboard)),button(data.status==='closed'?'Move to Active':'Move to Closed',()=>safeAction(async()=>{worksheet(await ownerRPC(data.status==='closed'?'reopen':'close',data.id));message('Task status updated.');})),button('Rotate private link',()=>{if(root.confirm('Invalidate the old link immediately? Only the new link will work.'))safeAction(async()=>{const result=await ownerRPC('rotate',data.id);worksheet(result.request);showLink(result);});},'secondary'));}
+   if(owner){controls.append(emailButton(data),button('Copy recipient link',()=>safeAction(async()=>{const result=await ownerRPC('link',data.id);await root.navigator.clipboard.writeText(recipientLink(result.token));message('Recipient link copied.');})));controls.append(button('Submission history',()=>safeAction(async()=>{const events=await ownerRPC('history',data.id);heading('Request history',data.title);app.append(button('Back to worksheet',()=>worksheet(data)));for(const event of events){const detail=el('details',undefined,'panel');detail.append(el('summary',`${new Date(event.created_at).toLocaleString()} · ${event.kind} · version ${event.version}`));if(event.kind==='submitted')detail.append(el('pre',JSON.stringify(event.snapshot,null,2)));app.append(detail);}})),button('All requests',()=>safeAction(dashboard)),button(data.status==='closed'?'Move to Active':'Move to Closed',()=>safeAction(async()=>{worksheet(await ownerRPC(data.status==='closed'?'reopen':'close',data.id));message('Task status updated.');})),button('Rotate private link',()=>{if(root.confirm('Invalidate the old link immediately? Only the new link will work.'))safeAction(async()=>{const result=await ownerRPC('rotate',data.id);worksheet(result.request);showLink(result);});},'secondary'));}
    if(owner&&data.status==='submitted')controls.append(button('Reopen task',()=>safeAction(async()=>{worksheet(await ownerRPC('reopen',data.id));message('Task reopened for clarification.');})));
    const saveStatus=el('span',locked?'Read-only worksheet':'All changes saved','save-status');saveStatus.setAttribute('role','status');saveStatus.setAttribute('aria-live','polite');controls.append(saveStatus);app.append(controls);
    if(!owner&&!locked){saver=createSaver(data,async payload=>{const result=await rpc(client,'req_public_save',{p_token:token,...payload});task=result;return result;},text=>{saveStatus.textContent=text;if(saver?.blocked)message(text);});controls.prepend(button('Save now',()=>safeAction(()=>saver.flush())),button('Submit responses',()=>{if(root.confirm('Submit your responses? The worksheet becomes read-only.'))safeAction(async()=>{await saver.submit();worksheet(task);message('Responses submitted.');});},'primary'));}
@@ -118,7 +120,7 @@
     const visible=requestsInBatch(list,batch,activeStatus);if(!visible.length)cards.append(el('div','No requests in this batch or status.','panel muted'));
     for(const r of visible){const card=el('article',undefined,'panel request-card'),info=el('div');info.append(el('h2',r.title),el('p',r.recipient||'No recipient specified'),el('small','Updated '+new Date(r.updated_at).toLocaleString()));if(r.submitted_at)info.append(el('small','Submitted '+new Date(r.submitted_at).toLocaleString()));
      const actions=el('div',undefined,'request-actions');actions.append(button('Open request',()=>safeAction(async()=>worksheet(await ownerRPC('get',r.id)))),button(r.status==='closed'?'Move to Active':'Move to Closed',()=>safeAction(async()=>{await ownerRPC(r.status==='closed'?'reopen':'close',r.id);await dashboard();message(r.status==='closed'?'Request moved to Active.':'Request moved to Closed. Responses and files are preserved.');})));
-     card.append(info,el('span',r.status,'badge'),actions,recipientLinkRow(r.recipient_token));cards.append(card);
+     card.append(info,el('span',r.status,'badge'),actions,recipientLinkRow(r.recipient_token,r));cards.append(card);
     }
    };filter.onchange=()=>{activeStatus=filter.value;render();};render();
   }
@@ -138,7 +140,7 @@
    }
   }catch{heading('Unable to open Requests','This link may be invalid, expired or revoked, or the service may be unavailable. Ask the sender for a new link or try again.');app.append(button('Try again',reload));}
  }
- const api={requestsInBatch,recipientLink,tokenFromHash,parseTable,createPayload,createSaver,refreshAfterSave,validateFile,uploadFile,isOwner,boot};
+ const api={composeURI,requestsInBatch,recipientLink,tokenFromHash,parseTable,createPayload,createSaver,refreshAfterSave,validateFile,uploadFile,isOwner,boot};
  if(root.document)root.addEventListener('DOMContentLoaded',boot);
  if(typeof module!=='undefined'&&module.exports) module.exports=api;
  root.Requests360=api;

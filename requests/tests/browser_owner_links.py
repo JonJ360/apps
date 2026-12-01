@@ -33,6 +33,9 @@ with sync_playwright() as p:
     page.evaluate('Requests360.boot()')
     cards=page.locator('.request-card')
     assert cards.count()==2, 'Active must exclude Closed but include Submitted'
+    assert page.get_by_role('button',name='Email request',exact=True).count()==2
+    assert cards.filter(has=page.get_by_role('heading',name='Open fixture',exact=True)).get_by_role('button',name='Email request',exact=True).is_enabled()
+    assert cards.filter(has=page.get_by_role('heading',name='Submitted fixture',exact=True)).get_by_role('button',name='Email request',exact=True).is_disabled()
     assert page.get_by_role('button',name='Active (2)',exact=True).count()==1
     assert page.get_by_role('button',name='Closed (1)',exact=True).count()==1
     card=cards.filter(has=page.get_by_role('heading',name='Open fixture',exact=True))

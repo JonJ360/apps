@@ -4,6 +4,12 @@ export function contactHtml(value){const s=String(value||'');if(!s)return 'Conta
 // Documentary reminders only; this module never establishes coverage or lapse.
 const live=(db,k)=>(db[k]||[]).filter(x=>!x.archived);
 const date=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(Date.parse(s+'T00:00:00Z'))&&new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;
+// Explicit owner review classifies only the note; it never confirms coverage.
+const reviewedContext=r=>{
+ if(!r||Array.isArray(r)||r.note_disposition!=='context_only'||typeof r.rationale!=='string'||!r.rationale.trim()||!Array.isArray(r.evidence)||!r.evidence.length||!r.evidence.every(x=>typeof x==='string'&&x.trim()))return false;
+ const s=r.reviewed_on;
+ return date(s)||(typeof s==='string'&&date(s.slice(0,10))&&/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(s)&&!Number.isNaN(Date.parse(s)));
+};
 export const ATTENTION_CATEGORIES=[['issues','Issues'],['expiring','Expiring soon'],['past','Past term / no renewal found'],['missing','Missing evidence'],['uninsured','Confirmed uninsured (none recorded)']];
 export function deriveAttention(db,today){
  if(!date(today))throw new Error('A valid calendar date is required');
@@ -16,7 +22,7 @@ export function deriveAttention(db,today){
  const former=live(db,'company_reviews').some(r=>(r.entity_id||r.data.entity_id)===entityId&&/^Former-business scope held(?:;|$)/.test(r.data.status||''));
  if(category&&!continued)rows.push({category:former?'issues':category,entityId,policyId:p.id,description:`${former?'Former-business documentary review. ':''}Printed term ${category==='past'?'ended':'ends'} ${d.ends_on}; continuation not established. Not a lapse determination.`,nextAction:former?'Retain historical company context; documentary review only, not personal renewal work.':'Review company context and obtain source-backed continuation evidence; no personal renewal obligation is inferred.'});
  }}
- for(const p of policies)if(p.data.notes)for(const entityId of new Set(links.filter(l=>l.policy_id===p.id).map(l=>l.entity_id)))if(companies.some(c=>c.id===entityId))rows.push({category:'issues',entityId,policyId:p.id,description:'Source qualifications for review — '+p.data.notes,nextAction:'Read the exact policy source qualifications and company context; this review flag is not a coverage finding.'});
+ for(const p of policies)if(p.data.notes&&(p.data.issuance==='identity held'||p.data.issuer_issue||!reviewedContext(p.data.attention_review)))for(const entityId of new Set(links.filter(l=>l.policy_id===p.id).map(l=>l.entity_id)))if(companies.some(c=>c.id===entityId))rows.push({category:'issues',entityId,policyId:p.id,description:'Source qualifications for review — '+p.data.notes,nextAction:'Read the exact policy source qualifications and company context; this review flag is not a coverage finding.'});
  for(const l of links)if(l.data?.role==='identity held'&&companies.some(c=>c.id===l.entity_id))rows.push({category:'issues',entityId:l.entity_id,policyId:l.policy_id,description:'Legal identity held — '+(l.data.notes||l.data.named_insured||'Exact insured relationship needs review.'),nextAction:'Resolve the exact legal insured relationship from reviewed source evidence; do not infer coverage.'});
  for(const c of companies){
  const reviews=live(db,'company_reviews').filter(r=>(r.entity_id||r.data.entity_id)===c.id);

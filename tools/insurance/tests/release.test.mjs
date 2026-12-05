@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {execFileSync} from 'node:child_process';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../..');
+test('release manifest packages the attention dependency and matches visible version',()=>{
+ execFileSync(process.execPath,[path.join(root,'tools/insurance/build.mjs')],{cwd:root});
+ const m=JSON.parse(fs.readFileSync(path.join(root,'insurance/release-manifest.json'),'utf8'));
+ const html=fs.readFileSync(path.join(root,'insurance/index.html'),'utf8');
+ assert.equal(m.version,'1.1.0');assert.ok(html.includes('v'+m.version));
+ assert.ok(m.files.some(f=>f.path==='attention.mjs'));
+ for(const f of m.files)assert.ok(fs.existsSync(path.join(root,'insurance',f.path)));
+});

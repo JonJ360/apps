@@ -14,7 +14,7 @@ owner='b605d98f-498e-4a94-94cf-e055ed2b5fcc';cid='11111111-1111-4111-8111-111111
 def r(id,data,**more):return dict(id=id,data=data,version=1,archived=False,**more)
 fixtures={'cc_entities':[r(cid,{'legal_name':'Synthetic Company LLC','source':'Synthetic fixture'})],'cc_documents':[],'asset_documents':[]}
 for k in ['policies','policy_entities','documents','document_links','terms','requests','associations','company_reviews','entity_maps','activity']:fixtures['ins_'+k]=[]
-fixtures['ins_policies']=[r(pid,{'policy_type':'Synthetic Commercial Auto','policy_number':'SYNTHETIC-ONLY','carrier':'Synthetic Carrier','starts_on':'2026-01-01','ends_on':'2027-01-01','issuance':'issued documentary evidence','source':'Synthetic p1','reviewed_on':'2026-12-04'})]
+fixtures['ins_policies']=[r(pid,{'policy_type':'Synthetic Commercial Auto','policy_number':'SYNTHETIC-ONLY','carrier':'Synthetic Carrier','broker':'Synthetic Agency','agent':'Synthetic Agent','contact':'agent@example.test','starts_on':'2026-01-01','ends_on':'2027-01-01','issuance':'issued documentary evidence','source':'Synthetic p1','reviewed_on':'2026-12-04'})]
 fixtures['ins_policy_entities']=[r(lid,{'policy_id':pid,'entity_id':cid,'named_insured':'Synthetic Company LLC','role':'named insured','source':'Synthetic p1'},policy_id=pid,entity_id=cid)]
 fixtures['ins_documents']=[r(did,{'entity_id':cid,'object_path':owner+'/'+did+'/'+h+'.pdf','title':'Synthetic declarations','classification':'declarations','sha256':h,'bytes':len(pdfbytes),'mime':'application/pdf','status':'ready','privacy_reviewed':True,'source':'Synthetic original p1','page':'1','reviewed_on':'2026-12-04','starts_on':'2026-01-01','ends_on':'2027-01-01'},entity_id=cid)]
 fixtures['ins_document_links']=[r(eid,{'document_id':did,'policy_entity_id':lid,'source':'Synthetic p1'},document_id=did,policy_entity_id=lid)]
@@ -32,6 +32,20 @@ with sync_playwright() as pw:
   else:route.abort()
  context.route('**/*',route)
  page.goto(origin+'/insurance/');page.get_by_role('heading',name='Field notes: company dossiers.').wait_for();passed('Owner company-first portfolio via injected verified synthetic session')
+ page.get_by_role('link',name='Needs Attention',exact=True).click();page.get_by_role('heading',name='Needs Attention.',exact=True).wait_for();assert page.locator('[data-attention-category]').count()==5
+ for card in page.locator('[data-attention-category]').all():
+  card.focus();card.press('Enter');assert int(card.get_attribute('data-count'))==page.locator('.attention-row').count()
+ page.get_by_label('Attention category',exact=True).select_option('all');page.get_by_label('Search attention',exact=True).fill('Synthetic Company');assert page.locator('.attention-row').count()>0;passed('Attention keyboard category cards, scoped counts, company search')
+ page.get_by_role('link',name='Brokers',exact=True).click();page.get_by_label('Search brokers',exact=True).fill('Synthetic Agency');assert page.locator('.broker-group').count()==2;page.get_by_role('link',name='Synthetic Commercial Auto',exact=True).first.click();page.get_by_role('heading',name='Synthetic Commercial Auto',exact=True).wait_for();page.locator('.detail-head .broker-panel').wait_for();assert 'Synthetic Agency' in page.locator('.detail-head').inner_text();assert 'Synthetic Agent' in page.locator('.detail-head').inner_text();assert page.locator('.broker-panel a[href="mailto:agent@example.test"]').count()==1;passed('Searchable broker index, actual contact link and prominent distinct policy agency/agent')
+ for width in [320,390,768,1440]:
+  page.set_viewport_size({'width':width,'height':900})
+  for route_name in ['Needs Attention','Brokers']:
+   page.get_by_role('link',name=route_name,exact=True).click();assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(width,route_name)
+   if route_name=='Needs Attention' and width in [390,1440]:page.screenshot(path=str(out/('synthetic-attention-'+str(width)+'.png')),full_page=True)
+   assert page.locator('main').evaluate('(el)=>[...el.querySelectorAll("article,button,.broker-panel")].every(x=>x.scrollWidth<=x.clientWidth)'),(width,route_name,'component')
+  if width in [390,1440]:page.screenshot(path=str(out/('synthetic-brokers-'+str(width)+'.png')),full_page=True)
+ passed('Attention and broker component containment at 320/390/768/1440')
+ page.get_by_role('link',name='Portfolio',exact=True).click()
  page.screenshot(path=str(out/'synthetic-desktop-portfolio.png'),full_page=True)
  page.get_by_role('searchbox').fill('no match');assert page.locator('.company-card').count()==0;page.get_by_role('searchbox').fill('SYNTHETIC-ONLY');assert page.locator('.company-card').count()==1;passed('Search policy number resolves exact company')
  page.locator('.company-card a').click();page.get_by_role('heading',name='Synthetic Company LLC',exact=True).wait_for();page.get_by_role('link',name='Synthetic Commercial Auto',exact=True).click();page.get_by_role('heading',name='Synthetic Commercial Auto',exact=True).wait_for();passed('Company to policy evidence drilldown')

@@ -14,7 +14,7 @@ node tools/insurance/build.mjs produces the explicit five-file SHA-256 manifest.
 
 ## Backend
 
-Additive ins_records/ins_activity and scoped RPCs; insurance-private is private. Migrations are versioned SQL in this directory. Applying migrations requires explicit project binding, deadline/scope checks, preservation snapshots, and readback of the migration ledger and resulting catalog. Never replay an ambiguous operation before reconciling the exact target.
+Nine additive versioned business tables: ins_policies, ins_policy_entities, ins_documents, ins_document_links, ins_terms, ins_requests, ins_associations, ins_company_reviews and ins_entity_maps, plus append-only ins_activity and scoped RPCs. There is no generic ins_records table. insurance-private is private. Migrations are versioned SQL in this directory. Applying migrations requires explicit project binding, deadline/scope checks, preservation snapshots, and readback of the migration ledger and resulting catalog. Never replay an ambiguous operation before reconciling the exact target.
 
 The separate NOLOGIN insurance_document_ingest role can read registered Insurance document metadata and insert/read only registered pending Insurance object paths. It has no business mutation, overwrite/delete or other-bucket privileges. Its machine identity is outside Git/OneDrive and DPAPI protected. Do not broaden it or reuse unrelated operators.
 

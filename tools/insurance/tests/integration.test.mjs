@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';
+const root=new URL('../../../',import.meta.url);
+test('Hub exact-owner card preserves verified identity filter',async()=>{const s=await readFile(new URL('index.html',root),'utf8');assert.match(s,/name:"Insurance Center"[^\n]+url:"https:\/\/jonj360.github.io\/apps\/insurance\/"[^\n]+ownerUid:"b605d98f-498e-4a94-94cf-e055ed2b5fcc"/);assert.match(s,/a.ownerUid===verifiedUser\?\.id/)});
+test('Corporate insurance global and exact-company contexts link additively',async()=>{const s=await readFile(new URL('../360-Corporate/app.js',root),'utf8');assert.match(s,/href: "\.\.\/insurance\/#portfolio"/);assert.match(s,/href: `\.\.\/insurance\/#company\/\$\{record.id\}`/);assert.match(s,/renderRows\(kind, target\)/)});

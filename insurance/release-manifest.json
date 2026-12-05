@@ -1,0 +1,31 @@
+{
+  "app": "insurance",
+  "version": "1.0.0",
+  "files": [
+    {
+      "path": "index.html",
+      "bytes": 2466,
+      "sha256": "5fc0c601435ba7dce59ef271ec8c3a30671d8e4c5b56e83bf7a681cb9e98d6ce"
+    },
+    {
+      "path": "styles.css",
+      "bytes": 8600,
+      "sha256": "31448a0ad289b233401bd800aa8771b555f346535901f4704a067ac486d557b3"
+    },
+    {
+      "path": "app.mjs",
+      "bytes": 38752,
+      "sha256": "2545cd4778262ceed388ebee8b49058978f95346cb153bd116af304bd7ee2f70"
+    },
+    {
+      "path": "api.mjs",
+      "bytes": 4144,
+      "sha256": "45a54dade2c52d8574795baae031b678a1e76dbac00fe959281c60162be91452"
+    },
+    {
+      "path": "model.mjs",
+      "bytes": 2281,
+      "sha256": "e365cbeb6b08d95a3d0310f6cd590f680caf0e63d0457fc37a5c406845d245c0"
+    }
+  ]
+}

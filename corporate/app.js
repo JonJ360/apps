@@ -169,6 +169,11 @@ async function bootstrap() {
     const data = await api.loadAll();
     if (gen !== state.generation) return;
     state.data = data;
+    const insuranceReturn = location.hash.match(/^#entity\/([a-f0-9-]{36})$/i);
+    if (insuranceReturn && data.entities.some((r) => r.id === insuranceReturn[1])) {
+      state.entity = insuranceReturn[1];
+      state.tab = "insurance";
+    }
     state.ready = true;
     $("#identity-status").textContent = "Jon’s verified 360 identity";
     render();
@@ -685,6 +690,9 @@ function renderEntity() {
       ),
     ),
   );
+  if (state.tab === "insurance") {
+    root.append(el("a", { href: `../insurance/#company/${record.id}`, class: "primary" }, "Open this company in Insurance Center"));
+  }
   if (state.tab === "overview") {
     root.append(
       details("entities", record),
@@ -1066,6 +1074,9 @@ function recordRow(kind, r) {
   );
 }
 function renderRegister(kind) {
+  if (kind === "insurance") {
+    root.append(el("a", { href: "../insurance/#portfolio", class: "primary" }, "Open Insurance Center · company dossiers & private evidence"));
+  }
   root.append(
     heading(
       SCHEMA[kind].label,

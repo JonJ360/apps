@@ -34,7 +34,8 @@ test('AP is visible only for exact verified Jon UID; existing cards stay public'
  for(const [user,expected] of [[null,false],[{id:'other',email:'jonj@360-llc.com'},false],[{email:'jonj@360-llc.com'},false],[{id:'b605d98f-498e-4a94-94cf-e055ed2b5fcc',email:'jonj@360-llc.com'},true]]){
   ctx.user=user;vm.runInContext('renderApps(user)',ctx);
   assert.equal(elements.live.innerHTML.includes('https://jonj360.github.io/SMI-AP-CRM/'),expected);
-  assert.equal((elements.live.innerHTML.match(/class="app"/g)||[]).length,expected?11:8);
+  assert.equal((elements.live.innerHTML.match(/class="app"/g)||[]).length,expected?12:8);
+  assert.equal(elements.live.innerHTML.includes('https://jonj360.github.io/apps/insurance/'),expected,'Insurance must use the exact verified owner gate');
   assert.equal(elements.live.innerHTML.includes('https://jonj360.github.io/apps/requests/'),expected,'Requests must use the same exact verified owner gate');
   assert.equal((elements.soon.innerHTML.match(/class="app soon"/g)||[]).length,3);
  }

@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as m from '../../../insurance/model.mjs';
+test('shared policies stay once while company links stay separate and term changes never merge',()=>{
+ const rows=[{id:'a',data:{carrier:'Carrier',policy_number:'P',starts_on:'2026-01-01',ends_on:'2027-01-01',source:'original SHA256 '+'a'.repeat(64),notes:'Explicit co-insured linkage. Same shared policy as other row',named_insured:'A; B'}},{id:'b',data:{carrier:'Carrier',policy_number:'P',starts_on:'2026-01-01',ends_on:'2027-01-01',source:'original SHA256 '+'a'.repeat(64),notes:'Explicit co-insured linkage. Same shared policy as other row',named_insured:'A; B'}},{id:'c',data:{carrier:'Carrier',policy_number:'P',starts_on:'2025-01-01',ends_on:'2026-01-01'}}];
+ const groups=m.groupLegacy(rows);assert.equal(groups.length,2);assert.equal(groups[0].length,2);
+});
+test('explicit shared evidence on one side groups identical source term peers',()=>{const base={carrier:'C',policy_number:'P',starts_on:'2026-01-01',ends_on:'2027-01-01',source:'original SHA256 '+'b'.repeat(64)};assert.equal(m.groupLegacy([{id:'a',data:{...base,notes:'Same shared policy as peer'}},{id:'b',data:base}]).length,1);assert.equal(m.packetEligible({status:'ready',privacy_reviewed:true,classification:'card',ends_on:'2026-12-04'},'2026-12-04'),false);});
+test('same number without explicit shared original is not an automatic merge',()=>{assert.equal(m.groupLegacy([{id:'a',data:{policy_number:'P'}},{id:'b',data:{policy_number:'P'}}]).length,2)});
+test('VIN validates literal tokens without repair',()=>{assert.equal(m.validVin('1HGCM82633A004352'),true);for(const v of ['1HGCM82633A00435','1HGCM82633A00435I',' 1HGCM82633A004352'])assert.equal(m.validVin(v),false)});
+test('packet defaults reject quote expired superseded and unreviewed evidence',()=>{const base={status:'ready',privacy_reviewed:true,classification:'declarations',ends_on:'2027-01-01'};assert.equal(m.packetEligible(base,'2026-12-04'),true);for(const patch of [{classification:'quote'},{ends_on:'2025-01-01'},{superseded:true},{privacy_reviewed:false},{classification:'unknown'}])assert.equal(m.packetEligible({...base,...patch},'2026-12-04'),false)});
+test('printed term never claims in-force and missing dates remain unknown',()=>{assert.equal(m.termStatus({starts_on:'2026-01-01',ends_on:'2027-01-01'},'2026-12-04'),'Printed term includes selected date');assert.equal(m.termStatus({},'2026-12-04'),'Term not established');});
+test('certificate and invoice never become issued policy proof',()=>{assert.equal(m.evidenceClass('Umbrella - certificate only'),'certificate');assert.equal(m.evidenceClass('Invoice'),'billing');assert.equal(m.evidenceClass('Commercial Package'),'unknown');});

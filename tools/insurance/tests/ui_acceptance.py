@@ -32,7 +32,24 @@ with sync_playwright() as pw:
   else:route.abort()
  context.route('**/*',route)
  page.goto(origin+'/insurance/');page.get_by_role('heading',name='Field notes: company dossiers.').wait_for();passed('Owner company-first portfolio via injected verified synthetic session')
- page.get_by_role('link',name='Needs Attention',exact=True).click();page.get_by_role('heading',name='Needs Attention.',exact=True).wait_for();assert page.locator('[data-attention-category]').count()==5
+ # Explicit synthetic clock keeps horizon assertions independent of the host date.
+ page.clock.install(time=__import__('datetime').datetime(2026,12,5,18,0,0,tzinfo=__import__('datetime').timezone.utc))
+ page.reload();page.get_by_role('heading',name='Field notes: company dossiers.').wait_for()
+ card=page.locator('.renewals-card a');assert card.is_visible();count=int(card.get_attribute('data-count'));assert count==1
+ card.focus();card.press('Enter');page.get_by_role('heading',name='Renewal desk.',exact=True).wait_for();assert page.url.endswith('#renewals');assert page.locator('.renewal-row').count()==count
+ text=page.locator('#renewal-rows').inner_text()
+ for value in ['Synthetic Company LLC','Synthetic Commercial Auto','Synthetic Carrier','SYNTHETIC-ONLY','2027-01-01','Synthetic Agency','Synthetic Agent','Renewal document not linked']:assert value in text,value
+ assert page.locator('.renewal-row a[href="mailto:agent@example.test"]').count()==1
+ for width in [320,390,768,1440]:
+  page.set_viewport_size({'width':width,'height':900});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),('renewals',width)
+  assert page.locator('.renewal-row').evaluate_all('(rows)=>rows.every(x=>x.scrollWidth<=x.clientWidth)'),width
+  if width in [390,1440]:page.screenshot(path=str(out/('synthetic-renewals-'+str(width)+'.png')),full_page=True)
+ page.get_by_role('link',name='Needs Attention',exact=True).click();page.get_by_label('Attention category',exact=True).select_option('all');assert page.locator('[data-attention-category="expiring"]').count()==0
+ assert page.locator('.attention-row').count()==1 # Independent company-review gap survives; no upcoming policy flag.
+ assert 'Synthetic fixture; not live insurance' in page.locator('.attention-row').inner_text()
+ page.get_by_role('link',name='Portfolio',exact=True).click();passed('Renewals portfolio keyboard route, exact unique-term count, contacts, no upcoming attention and responsive desk')
+
+ page.get_by_role('link',name='Needs Attention',exact=True).click();page.get_by_role('heading',name='Needs Attention.',exact=True).wait_for();assert page.locator('[data-attention-category]').count()==4
  for card in page.locator('[data-attention-category]').all():
   card.focus();card.press('Enter');assert int(card.get_attribute('data-count'))==page.locator('.attention-row').count()
  page.get_by_label('Attention category',exact=True).select_option('all');page.get_by_label('Search attention',exact=True).fill('Synthetic Company');assert page.locator('.attention-row').count()>0;passed('Attention keyboard category cards, scoped counts, company search')

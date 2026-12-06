@@ -49,7 +49,7 @@ with sync_playwright() as pw:
  assert 'Synthetic fixture; not live insurance' in page.locator('.attention-row').inner_text()
  page.get_by_role('link',name='Portfolio',exact=True).click();passed('Renewals portfolio keyboard route, exact unique-term count, contacts, no upcoming attention and responsive desk')
 
- page.get_by_role('link',name='Needs Attention',exact=True).click();page.get_by_role('heading',name='Needs Attention.',exact=True).wait_for();assert page.locator('[data-attention-category]').count()==4
+ page.get_by_role('link',name='Needs Attention',exact=True).click();page.get_by_role('heading',name='Needs Attention.',exact=True).wait_for();assert page.locator('[data-attention-category]').count()==7
  for card in page.locator('[data-attention-category]').all():
   card.focus();card.press('Enter');assert int(card.get_attribute('data-count'))==page.locator('.attention-row').count()
  page.get_by_label('Attention category',exact=True).select_option('all');page.get_by_label('Search attention',exact=True).fill('Synthetic Company');assert page.locator('.attention-row').count()>0;passed('Attention keyboard category cards, scoped counts, company search')
@@ -81,6 +81,29 @@ with sync_playwright() as pw:
   page.locator('.company-card a').click();page.get_by_role('link',name='Synthetic Commercial Auto',exact=True).click();assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
   if width==390:page.screenshot(path=str(out/'synthetic-phone-policy.png'),full_page=True)
  passed('Responsive portfolio/company/policy layouts at 320/390/768/1440 without horizontal overflow')
+ # Explicit reviewed synthetic cases exercise classification without changing production authentication.
+ page.evaluate("""async()=>{
+  const m=await import('./attention.mjs');const data=testRows;const cid=data.cc_entities[0].id;
+  for(let i=0;i<5;i++){const id='77777777-7777-4777-8777-'+String(i).padStart(12,'0');data.ins_policies.push({id,version:1,archived:false,data:{policy_type:'Synthetic reviewed policy '+i,notes:'Synthetic reviewed qualification '+i}});data.ins_policy_entities.push({id:'synthetic-link-'+i,version:1,archived:false,entity_id:cid,policy_id:id,data:{entity_id:cid,policy_id:id,role:'named insured'}});}
+  const db=Object.fromEntries(Object.entries(data).map(([k,v])=>[k==='cc_entities'?'entities':k.replace(/^ins_/,''),v]));
+  const raw=m.deriveRawAttention(db,'2026-12-05'),types=['real_admin_gap','needs_targeted_evidence','owner_hold','already_evidenced_registry_gap','context_only'];
+  const a={schema_version:1,reviewed_on:'2026-12-05',evidence:['Synthetic reviewed source'],basis:m.attentionBasis(db,cid),entries:raw.map((r,i)=>({category:r.category,policy_id:r.policyId,raw_reason:r.description,raw_notes:r.nextAction,disposition:types[i%5],case_key:'synthetic-case-'+i%5,title:'Synthetic reviewed case '+i%5,reason:'Synthetic rationale '+i%5,remaining_action:'Synthetic action '+i%5,evidence:['Synthetic source p1']})),supplemental_records:[{case_key:'synthetic-supplement',title:'Synthetic limit record task',reason:'Record source-backed limits',remaining_action:'Read synthetic source',evidence:['Synthetic source p2'],policy_ids:[data.ins_policies[0].id]}]};
+  data.ins_company_reviews[0].data.attention_assessment=a;
+ }""")
+ page.get_by_role('button',name='Refresh',exact=True).click();page.get_by_role('link',name='Needs Attention',exact=True).click();page.get_by_label('Attention category',exact=True).select_option('all')
+ assert page.locator('.attention-row').count()==2
+ page.get_by_role('link',name='Portfolio',exact=True).click();portfolio_attention=page.locator('.portfolio-attention-card a');assert portfolio_attention.get_attribute('data-count')=='2';assert page.locator('.company-attention').get_attribute('data-attention-count')=='2';portfolio_attention.focus();portfolio_attention.press('Enter');assert page.get_by_label('Attention category',exact=True).input_value()=='all';assert page.locator('.attention-row').count()==2
+ for category,count in [('issues',1),('evidence',1),('holds',1),('records',2)]:
+  card=page.locator('[data-attention-category="'+category+'"]');assert int(card.get_attribute('data-count'))==count;card.focus();card.press('Enter');assert page.locator('.attention-row').count()==count
+ page.get_by_label('Attention category',exact=True).select_option('all');history=page.locator('.reviewed-history');assert not history.get_attribute('open');assert page.locator('.reviewed-row').count()==1;history.locator('> summary').press('Enter');assert page.locator('.reviewed-row').is_visible()
+ page.get_by_label('Search attention',exact=True).fill('Synthetic reviewed case 0');assert page.locator('.attention-row').count()==1;page.get_by_label('Search attention',exact=True).fill('')
+ for width in [320,390,768,1440]:
+  page.set_viewport_size({'width':width,'height':900});page.get_by_label('Attention category',exact=True).select_option('records');assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),width;assert page.locator('.attention-row').evaluate_all('(rows)=>rows.every(x=>x.scrollWidth<=x.clientWidth)'),width
+  if width in [390,1440]:page.screenshot(path=str(out/('synthetic-reviewed-records-'+str(width)+'.png')),full_page=True)
+ passed('Reviewed synthetic cases consolidate, All excludes holds/records/history; distinct counts, keyboard, evidence search and responsive record tasks')
+ page.evaluate("testRows.ins_policies[0].data.issuer_issue='New synthetic issuer evidence';testRows.ins_policies[0].version++")
+ page.get_by_role('button',name='Refresh',exact=True).click();page.get_by_label('Attention category',exact=True).select_option('all');assert page.locator('.attention-row').count()==7;assert page.locator('[data-attention-category="holds"]').get_attribute('data-count')=='0';assert page.locator('.reviewed-row').count()==0
+ passed('Changed source basis restores all seven synthetic legacy warnings without suppression')
  page.get_by_role('link',name='Learn',exact=True).click();page.get_by_text('Certificate / COI',exact=True).press('Enter');assert page.get_by_text('A certificate summarizes evidence;',exact=False).is_visible();passed('Keyboard glossary disclosure')
  page.evaluate("window.testUser={id:'unrelated'};window.dispatchEvent(new Event('focus'))");page.get_by_role('heading',name='Your insurance library.').wait_for();assert 'Synthetic Company' not in page.locator('main').inner_text();passed('Failed fresh identity verification clears private DOM')
  page.goto(origin+'/insurance/');page.get_by_role('heading',name='Field notes: company dossiers.').wait_for();page.evaluate("testAuth('SIGNED_OUT')");assert 'Synthetic Company' not in page.locator('main').inner_text();passed('Sign-out immediately removes private records')

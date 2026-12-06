@@ -4,8 +4,8 @@
   "files": [
     {
       "path": "index.html",
-      "bytes": 2536,
-      "sha256": "6dd63bc6e218965266c4f7306e690c1726d5ce70f0551b734541f90411f599ab"
+      "bytes": 2544,
+      "sha256": "09a209a5c013562ab4114f8c8dd3412acfb1bc414569bfa2fa9c79b798d332a5"
     },
     {
       "path": "styles.css",
@@ -14,8 +14,8 @@
     },
     {
       "path": "app.mjs",
-      "bytes": 47942,
-      "sha256": "e4d54c567522dc399f6e9dca32d20e28c30f42e6eef59175030ab7d83bbcd6bc"
+      "bytes": 47950,
+      "sha256": "938aa5394461d94afb9996250ad02e0cf733ccaf0a53afc118ed365d9c32a999"
     },
     {
       "path": "api.mjs",

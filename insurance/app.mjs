@@ -1,4 +1,4 @@
-import {activeNeedsAttention,deriveAttention,ATTENTION_CATEGORIES,brokerGroups,contactHtml} from './attention.mjs';
+import {activeNeedsAttention,deriveAttention,ATTENTION_CATEGORIES,brokerGroups,contactHtml} from './attention.mjs?v=1.3.1';
 import {createApi} from './api.mjs';
 import {deriveRenewals} from './renewals.mjs';
 import {esc as e,termStatus,packetEligible,safeName,sha256} from './model.mjs';

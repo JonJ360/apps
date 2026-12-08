@@ -1,8 +1,9 @@
+import {insuranceExcluded} from './model.mjs?v=1.3.2';
 // Presentation only: explicit calendar dates; no coverage, ownership or binding inference.
 export const live=(db,key)=>(db[key]||[]).filter(r=>!r.archived);
 export const validDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(Date.parse(s+'T00:00:00Z'))&&new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;
 export function renewalApplicable(p){const d=p.data;return validDate(d.starts_on)&&validDate(d.ends_on)&&d.starts_on<d.ends_on&&!/\b(title|bond|perpetual)\b/i.test(d.policy_type||'')&&d.perpetual!==true;}
-export function reminderCompany(db,id){return live(db,'entities').some(c=>c.id===id)&&!live(db,'company_reviews').some(r=>(r.entity_id||r.data.entity_id)===id&&/^Former-business scope held(?:;|$)/.test(r.data.status||''));}
+export function reminderCompany(db,id){return !insuranceExcluded(db,id)&&live(db,'entities').some(c=>c.id===id)&&!live(db,'company_reviews').some(r=>(r.entity_id||r.data.entity_id)===id&&/^Former-business scope held(?:;|$)/.test(r.data.status||''));}
 export function successorsFor(db,p,entityId){
  const links=live(db,'policy_entities'),prior=p.data;
  if(!renewalApplicable(p))return [];

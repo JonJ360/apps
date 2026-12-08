@@ -1,13 +1,13 @@
-import {activeNeedsAttention,deriveAttention,ATTENTION_CATEGORIES,brokerGroups,contactHtml} from './attention.mjs?v=1.3.1';
+import {activeNeedsAttention,deriveAttention,ATTENTION_CATEGORIES,brokerGroups,contactHtml} from './attention.mjs?v=1.3.2';
 import {createApi} from './api.mjs';
-import {deriveRenewals} from './renewals.mjs';
-import {esc as e,termStatus,packetEligible,safeName,sha256} from './model.mjs';
+import {deriveRenewals} from './renewals.mjs?v=1.3.2';
+import {esc as e,termStatus,packetEligible,safeName,sha256,insuranceExcluded} from './model.mjs?v=1.3.2';
 import {zipStore} from '../corporate/core.js';
 const api=createApi(window.Shared360Session),main=document.querySelector('main'),nav=document.querySelector('#nav'),notice=document.querySelector('#notice');
 let attentionCategory='all';
 let db=null,archived=false,search='',editIntent=null,blobUrls=[],epoch=0;
 const today=()=>new Date().toLocaleDateString('en-CA');
-const active=k=>(db?.[k]||[]).filter(x=>archived||!x.archived),find=(k,id)=>db?.[k]?.find(x=>x.id===id),name=id=>find('entities',id)?.data.legal_name||'Unknown legal entity';
+const active=k=>(db?.[k]||[]).filter(x=>archived||(!x.archived&&(k!=='entities'||!insuranceExcluded(db,x.id)))),find=(k,id)=>db?.[k]?.find(x=>x.id===id),name=id=>find('entities',id)?.data.legal_name||'Unknown legal entity';
 const btn=(action,id,label,kind='')=>`<button data-action="${action}" data-id="${e(id)}" data-kind="${e(kind)}">${e(label)}</button>`;
 const a=(hash,text)=>`<a href="#${e(hash)}">${e(text)}</a>`;
 const badge=(t,hold=false)=>`<span class="badge${hold?' hold':''}">${e(t)}</span>`;

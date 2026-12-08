@@ -1,4 +1,6 @@
 export const OWNER='b605d98f-498e-4a94-94cf-e055ed2b5fcc';
+// Insurance-only presentation scope; Corporate records and dossier history remain intact.
+export const insuranceExcluded=(db,id)=>(db?.company_reviews||[]).some(r=>!r.archived&&(r.entity_id||r.data?.entity_id)===id&&r.data?.insurance_excluded===true);
 export const KINDS=['policies','policy_entities','documents','document_links','terms','requests','associations','company_reviews','entity_maps'];
 export function groupLegacy(rows){
  const result=[],keys=new Map();

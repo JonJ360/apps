@@ -1,11 +1,11 @@
 {
   "app": "insurance",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "files": [
     {
       "path": "index.html",
       "bytes": 2544,
-      "sha256": "09a209a5c013562ab4114f8c8dd3412acfb1bc414569bfa2fa9c79b798d332a5"
+      "sha256": "dc0603c4e578f0dc40b3e2fdd14c3fbdcb2fb29080f9c212a6b16b2545f6edce"
     },
     {
       "path": "styles.css",
@@ -14,8 +14,8 @@
     },
     {
       "path": "app.mjs",
-      "bytes": 47950,
-      "sha256": "938aa5394461d94afb9996250ad02e0cf733ccaf0a53afc118ed365d9c32a999"
+      "bytes": 48033,
+      "sha256": "ba9d78cfbf68f1fac9a2a6ea7ed6998f1658b9acbf1cf16445e166094eda7b24"
     },
     {
       "path": "api.mjs",
@@ -24,18 +24,18 @@
     },
     {
       "path": "model.mjs",
-      "bytes": 2281,
-      "sha256": "e365cbeb6b08d95a3d0310f6cd590f680caf0e63d0457fc37a5c406845d245c0"
+      "bytes": 2534,
+      "sha256": "2021bad77e2410ee3869e483b2660c01849c7676e9644521277e0db0f1873da3"
     },
     {
       "path": "attention.mjs",
-      "bytes": 13327,
-      "sha256": "7187f254825ff0f57d5f0b1515a9d81c194f495af508692ca0955e57190700e4"
+      "bytes": 13439,
+      "sha256": "97c08dd4ac2b36caceb28aa0519a62ac5b9258a1587d1f84833474b60bd4f2b9"
     },
     {
       "path": "renewals.mjs",
-      "bytes": 2916,
-      "sha256": "431962e07cea34398e14555b7c0b4d6d313dd34dd96619fe580dcf0544b0003e"
+      "bytes": 2998,
+      "sha256": "712a159f42591b4e8d80b8c1868fdf28561e6aea8e252c039c6a85f041b0d845"
     }
   ]
 }

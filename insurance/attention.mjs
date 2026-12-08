@@ -1,5 +1,5 @@
-import {esc} from './model.mjs';
-import {renewalApplicable,reminderCompany,successorsFor} from './renewals.mjs';
+import {esc,insuranceExcluded} from './model.mjs?v=1.3.2';
+import {renewalApplicable,reminderCompany,successorsFor} from './renewals.mjs?v=1.3.2';
 export function brokerGroups(db){const groups=new Map();for(const p of live(db,'policies'))for(const [field,role] of [['broker','Agency'],['agent','Individual agent']]){const name=p.data[field];if(typeof name!=='string'||!name.trim())continue;const key=JSON.stringify([role,name]);if(!groups.has(key))groups.set(key,{role,name,policies:[]});groups.get(key).policies.push(p);}return [...groups.values()].sort((a,b)=>a.name.localeCompare(b.name)||a.role.localeCompare(b.role));}
 export function contactHtml(value){const s=String(value||'');if(!s)return 'Contact not recorded';let href='';if(/^[a-zA-Z0-9.!#$%&'*+\/=^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/.test(s))href='mailto:'+s;else if(/^\+?[0-9() .-]+$/.test(s)&&s.replace(/\D/g,'').length>=7&&s.replace(/\D/g,'').length<=15)href='tel:'+s.replace(/[^+0-9]/g,'');return href?`<a href="${esc(href)}">${esc(s)}</a>`:esc(s);}
 // Documentary reminders only; this module never establishes coverage or lapse.
@@ -48,7 +48,7 @@ function validatedAssessment(db,entityId,raw,today){
 export function activeNeedsAttention(rows){return rows.filter(r=>!['holds','records','reviewed'].includes(r.category));}
 export function deriveAttention(db,today){
  const raw=deriveRawAttention(db,today),reviews=new Map(),groups=new Map(),result=[];
- for(const entityId of new Set(live(db,'entities').map(r=>r.id)))reviews.set(entityId,validatedAssessment(db,entityId,raw.filter(r=>r.entityId===entityId),today));
+ for(const entityId of new Set(live(db,'entities').filter(r=>!insuranceExcluded(db,r.id)).map(r=>r.id)))reviews.set(entityId,validatedAssessment(db,entityId,raw.filter(r=>r.entityId===entityId),today));
  for(const row of raw){const assessment=reviews.get(row.entityId),entry=assessment?.entries.find(x=>entryKey(x)===rawKey(row));
   if(!entry){result.push({...row,entityIds:[row.entityId],policyIds:row.policyId?[row.policyId]:[],underlyingRows:[{...row}],evidence:[],reviewed:false});continue;}
   const [category,rank]=dispositions[entry.disposition];let g=groups.get(entry.case_key);
@@ -67,7 +67,7 @@ export function deriveAttention(db,today){
 }
 export function deriveRawAttention(db,today){
  if(!date(today))throw new Error('A valid calendar date is required');
- const rows=[],policies=live(db,'policies'),links=live(db,'policy_entities'),companies=live(db,'entities');
+ const rows=[],policies=live(db,'policies'),links=live(db,'policy_entities'),companies=live(db,'entities').filter(r=>!insuranceExcluded(db,r.id));
 
  for(const p of policies){const d=p.data;if(!renewalApplicable(p))continue;
  for(const entityId of new Set(links.filter(l=>l.policy_id===p.id).map(l=>l.entity_id))){if(!companies.some(c=>c.id===entityId))continue;

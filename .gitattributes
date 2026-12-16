@@ -1,0 +1,2 @@
+# Preserve generated self-contained release bytes for hash verification.
+seamax/** -text

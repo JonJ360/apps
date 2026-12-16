@@ -11,6 +11,7 @@
 <script>
 // ====== EDIT THIS LIST ======
 const APPS=[
+  {glyph:"SEA", name:"SeaMax Invoices", desc:"Create invoices, save records and export PDF", url:"https://jonj360.github.io/apps/seamax/", live:true, ownerUid:"b605d98f-498e-4a94-94cf-e055ed2b5fcc", confirmedMemberEmail:"andy@seamaxalaska.com"},
   {glyph:"INS", name:"Insurance Center", desc:"Company policies, private evidence and renewals", url:"https://jonj360.github.io/apps/insurance/", live:true, ownerUid:"b605d98f-498e-4a94-94cf-e055ed2b5fcc"},
   {glyph:"REQ", name:"360 Requests", desc:"Private worksheets, responses and documents", url:"https://jonj360.github.io/apps/requests/", live:true, ownerUid:"b605d98f-498e-4a94-94cf-e055ed2b5fcc"},
   {glyph:"CORP", name:"Corporate", desc:"Companies, officers, documents", url:"https://jonj360.github.io/apps/corporate/", live:true, ownerUid:"b605d98f-498e-4a94-94cf-e055ed2b5fcc"},
@@ -35,7 +36,7 @@ const card=a=>`<a class="app${a.live?"":" soon"}" href="${esc(a.url)}">
   <span class="ds">${esc(a.desc)}</span></a>`;
 // Visibility only: each destination must still enforce its own backend authorization.
 function renderApps(verifiedUser=null){
-  const visible=APPS.filter(a=>!a.ownerUid||a.ownerUid===verifiedUser?.id);
+  const visible=APPS.filter(a=>!a.ownerUid||a.ownerUid===verifiedUser?.id||(a.confirmedMemberEmail&&verifiedUser?.email_confirmed_at&&a.confirmedMemberEmail===verifiedUser?.email?.toLowerCase()));
   document.getElementById("live").innerHTML=visible.filter(a=>a.live).map(card).join("");
   document.getElementById("soon").innerHTML=visible.filter(a=>!a.live).map(card).join("")||'<span class="ds" style="color:var(--muted);font-size:12px">Nothing queued.</span>';
 }

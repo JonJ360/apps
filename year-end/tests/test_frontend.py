@@ -57,10 +57,11 @@ def run():
         mode['fail']=True; box.click(); expect(page.locator('#message')).to_contain_text('not confirmed'); expect(box).to_be_checked(); mode['fail']=False
         before=len(calls); page.locator('#search').focus(); page.evaluate('window.dispatchEvent(new Event("focus"))'); page.wait_for_timeout(150); assert len(calls)>before
         page.locator('#note').focus(); before=len(calls); page.evaluate('window.dispatchEvent(new Event("focus"))'); page.wait_for_timeout(150); assert len(calls)==before
-        assert page.evaluate('localStorage.length')==0
-        assert page.evaluate('Object.keys(sessionStorage)')==['360-year-end-token-v1']
+        assert page.evaluate('Object.keys(localStorage)')==['360-year-end-token-v1']
+        assert page.evaluate('sessionStorage.length')==0
         page.click('#account'); page.click('#logout'); expect(page.locator('#login')).to_be_visible(); expect(page.locator('#tbody')).to_be_empty()
         assert page.evaluate('sessionStorage.length')==0
+        assert page.evaluate('localStorage.length')==0
         page.fill('#username','NEWTEST'); page.fill('#password','not-a-real-password'); page.click('#register'); expect(page.locator('#tbody tr')).to_have_count(2)
         assert any(c['p_action']=='register' for c in calls)
         page.set_viewport_size({'width':390,'height':844}); assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
@@ -84,6 +85,7 @@ def run():
         page.click('#account'); page.click('#logout')
         expect(page.locator('#login')).to_be_visible()
         assert page.evaluate('sessionStorage.getItem("360-year-end-token-v1")') is None
+        assert page.evaluate('localStorage.getItem("360-year-end-token-v1")') is None
         recovery[0].fulfill(json={'source':source,'state':state})
         page.wait_for_timeout(100)
         expect(page.locator('main')).to_be_hidden()
@@ -98,5 +100,5 @@ def run():
         assert not errors,errors
         browser.close()
     server.shutdown()
-    print('PASS: auth gate, invalid login, login, register, confirmed checkbox, pending disable, search, unfinished, compact, note conflict draft, note save, checkbox conflict reconciliation, token-only session storage, logout purge, mobile bounds; no JS errors. Synthetic intercepted RPC only.')
+    print('PASS: auth gate, invalid login, login, register, confirmed checkbox, pending disable, search, unfinished, compact, note conflict draft, note save, checkbox conflict reconciliation, token-only persistent storage, logout purge, mobile bounds; no JS errors. Synthetic intercepted RPC only.')
 if __name__=='__main__': run()

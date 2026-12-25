@@ -1,4 +1,4 @@
-# Year-End Close v1.1.0
+# Year-End Close v1.1.1
 
 ## Status legend
 
@@ -15,7 +15,7 @@ Shared, authenticated year-end checkbox grid. Public entry is `index.html`; depe
 
 All calls use POST `/rest/v1/rpc/yec_api` with `{p_action,p_token,p_data}`. Login/register return `{token,user,expires_at}`. Snapshot/set/set_note return `{source,state}`. `source.years['2026']` contains `columns` and `companies` (top-level `source.companies` is also accepted). State contains `user`, `overrides`, `versions`, `notes`, and newest-first `events`. Row IDs are strings. Set includes row/col/value, expected_version and UUID request_id; note writes use row/value and version key `row:note`. Server must enforce credentials, session expiry, actor identity, allowed cells, immutable N/A cells, request idempotency and atomic compare-and-set; browser code is not authorization. Version conflicts are reported as HTTP 409 or PostgreSQL SQLSTATE `40001` (normalized to conflict handling by the client); 401/403 indicate invalid sessions. Return safe error messages, not SQL internals.
 
-Only the token is stored in app-specific sessionStorage. Records, notes, audit events, password and username are never persisted by this app. Browser password managers are independent browser features. Logout calls the server before clearing the app session and in-memory data; failed logout is visibly retryable, not represented as server revocation. No cross-app session clearing occurs.
+Sign-in is remembered in app-specific localStorage across tabs and browser restarts, subject to the unchanged seven-day server expiry. Existing tab-only tokens migrate automatically; blocked durable storage falls back to sessionStorage. Only the opaque token is stored: records, notes, audit events, password and username are not persisted. Browser password managers are independent features. Use only a trusted browser/profile; anyone using that profile can reuse its remembered sign-in. Logout revokes the server session before clearing both app token stores and in-memory data, and clears other open Year-End tabs via storage events; failed logout remains visibly retryable. No cross-app session clearing occurs. Expired/rejected sessions are purged; transient restore/network failures retain the token for retry, while checklist content stays locked until a valid snapshot arrives. Clearing browser site data or using a private window requires signing in again.
 
 Checkboxes remain at confirmed values and disabled while saving. Errors reconcile using snapshot without automatic write retry. Note drafts survive conflicts and refreshes; explicit Save submits a new versioned request. Unconfirmed request IDs remain in memory while outcome is unresolved. Refresh must reconcile before another retry. Polling runs every 30 seconds and on focus, excluding note focus, dirty drafts and pending saves. Times use server event timestamps displayed in America/Chicago. Imported marks explicitly have no historical editor attribution.
 
@@ -30,6 +30,8 @@ uv run --with playwright python "C:/Users/jonj/OneDrive/360/360 Solutions/Client
 ```
 
 Also run `python year-end/tests/test_three_state.py` for the three-state cycle, explicit orange/green colors and white-check artwork, keyboard activation, reload, filtering and mobile checks. `tests/backend-three-state.sql` exercises the real RPC inside a transaction that always rolls back; the release verified 12 assertions without leaving test state.
+
+Run `python year-end/tests/test_persistent_login.py` for actual installed Edge close/relaunch using an isolated synthetic profile, no additional login on reopening, token-only storage, legacy migration, cross-tab logout, failed logout/retry, server rejection, network restore and blocked-localStorage fallback. RPCs are intercepted; this is not Jon's live signed-in account test. This release requires no SQL/schema or server-expiry changes.
 
 Tests use headless installed Microsoft Edge, localhost HTTP, synthetic company fixtures and intercepted RPC only. They verify initial auth gating/no snapshot before login, invalid login, login/register, confirmed-only pending checkbox UI, search, unfinished/compact controls, CAS conflicts, note draft preservation and save, aborted save reconciliation, focus refresh suppression during note editing, token-only storage, logout purge, expired restored session, mobile bounds and absence of JS errors. `tests/synthetic-mobile.png` is explicitly synthetic evidence, not a live signed-in capture.
 

@@ -45,7 +45,8 @@ def run():
         page.locator('#signIn').click(); expect(page.locator('#tbody tr')).to_have_count(2)
         box=page.locator('input[data-row="4"][data-col="D"]'); mode['delay']=.4
         page.evaluate('''() => { document.querySelector('#tbody').addEventListener('change',()=>{const b=document.querySelector('input[data-row="4"][data-col="D"]');window.pendingProof={checked:b.checked,disabled:b.disabled}}, {once:true}) }''')
-        box.click(); expect(box).to_be_checked(); assert page.evaluate('pendingProof')=={'checked':False,'disabled':True}; mode['delay']=0
+        box.click(); expect(box).to_be_checked(); expect(box).to_have_attribute('data-state','in_progress'); assert page.evaluate('pendingProof')=={'checked':False,'disabled':True}; mode['delay']=0
+        box.click(); expect(box).to_have_attribute('data-state','done')
         page.fill('#search','beta'); expect(page.locator('#tbody tr')).to_have_count(1)
         page.fill('#search',''); page.check('#incomplete'); expect(page.locator('#tbody tr')).to_have_count(0); page.uncheck('#incomplete')
         page.check('#density'); expect(page.locator('body')).to_have_class('compact')

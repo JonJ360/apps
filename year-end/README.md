@@ -1,4 +1,13 @@
-# Year-End Close v1.0.0
+# Year-End Close v1.1.0
+
+## Status legend
+
+- `open`: blank box — not worked on.
+- `in_progress`: orange box with a white check — in process, including prepared but unapproved schedules.
+- `done`: green box with a white check — done.
+- `na`: immutable N/A from the source.
+
+Click or press Space to cycle blank → orange → green → blank. Only green contributes to Done counts; orange remains in Unfinished only. State changes use the existing authenticated CAS/receipt API and shared history. Apply `supabase/yearend-three-state.sql` before publishing this frontend; it narrowly extends the existing function validation/audit labels without changing grants or existing business state.
 
 Shared, authenticated year-end checkbox grid. Public entry is `index.html`; dependency-free runtime is `app.js`. The approved original layout and styles are retained. No company list, workbook marks, private snapshot, password or privileged API key is bundled. The configured Supabase key is the existing Requests public publishable key.
 
@@ -12,13 +21,15 @@ Checkboxes remain at confirmed values and disabled while saving. Errors reconcil
 
 ## Build and tests
 
-`python year-end/build_from_approved.py` rebuilds shell/rendering from Jon's local approved `Year-End Close Grid.html` read intact with Python; it deliberately discards the embedded SOURCE and all preview persistence/identity code. Runtime source is `runtime.js.part`. Generated render fragment is `render.js.part`; release runtime is `app.js`. The private approved file is an optional local build input, never a deployed file.
+`python year-end/build_from_approved.py` rebuilds shell/rendering from Jon's local approved `Year-End Close Grid.html` read intact with Python; it deliberately discards the embedded SOURCE and all preview persistence/identity code. Runtime source is `runtime.js.part`. Maintained render source is `render.js.part`; release runtime is `app.js`. The builder preserves the maintained renderer and includes `status.css` (explicit white-check SVG artwork). The private approved file is an optional local build input, never a deployed file.
 
 From any working directory:
 
 ```
 uv run --with playwright python "C:/Users/jonj/OneDrive/360/360 Solutions/Clients/360 Solutions LLC/A.I/GitHub/apps/year-end/tests/test_frontend.py"
 ```
+
+Also run `python year-end/tests/test_three_state.py` for the three-state cycle, explicit orange/green colors and white-check artwork, keyboard activation, reload, filtering and mobile checks. `tests/backend-three-state.sql` exercises the real RPC inside a transaction that always rolls back; the release verified 12 assertions without leaving test state.
 
 Tests use headless installed Microsoft Edge, localhost HTTP, synthetic company fixtures and intercepted RPC only. They verify initial auth gating/no snapshot before login, invalid login, login/register, confirmed-only pending checkbox UI, search, unfinished/compact controls, CAS conflicts, note draft preservation and save, aborted save reconciliation, focus refresh suppression during note editing, token-only storage, logout purge, expired restored session, mobile bounds and absence of JS errors. `tests/synthetic-mobile.png` is explicitly synthetic evidence, not a live signed-in capture.
 

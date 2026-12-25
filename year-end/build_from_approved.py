@@ -14,18 +14,12 @@ head=head.replace('Preview changes saved on this device only.','Server-saved · 
 head=head.replace('<div class="titlebar">','<div id="message" role="status" hidden></div><div class="titlebar">')
 head=head[:head.index('<dialog id="login">')]+'''<dialog id="login"><form id="loginForm"><h2>Year-End Close</h2><p>Sign in to the shared checklist. Create your own account to record changes under your username.</p><label for="username">Username</label><input id="username" maxlength="32" required autocomplete="username"><label for="password">Password</label><input id="password" type="password" required autocomplete="current-password"><p id="authError" role="alert" hidden></p><div class="buttons"><button type="button" class="btn" id="register">Create account</button><button id="signIn" class="btn primary" type="submit">Sign in</button></div></form></dialog><dialog id="accountDialog"><h2>Account</h2><p>Your account identity is set by the server and cannot be renamed here.</p><div class="buttons"><button class="btn" id="closeAccount">Close</button><button class="btn primary" id="logout">Log out</button></div></dialog><script src="app.js" defer></script></body></html>'''
 head=head.replace('</style>','.titlebar{flex-wrap:wrap}.titlebar>div{flex:1 1 240px}#closeHistory{padding:4px 9px} [hidden]{display:none!important}#message{padding:12px;border:1px solid #a8bed5;background:#edf4fb;margin-bottom:12px;border-radius:5px;overflow-wrap:anywhere}#authError{color:#a32727;margin-top:12px}button:disabled,input:disabled{cursor:wait;opacity:.65}body.locked main,body.locked #account{display:none!important}</style>')
+head=head.replace('v1.0.0','v1.1.0').replace('</head>','<link rel="stylesheet" href="status.css?v=1.1.0"></head>').replace('src="app.js"','src="app.js?v=1.1.0"')
+legend='<div class="legend"><span><span class="status-sample done" aria-hidden="true">✓</span> Done</span><span><span class="status-sample process" aria-hidden="true">✓</span> In process</span><span><span class="status-sample" aria-hidden="true"></span> Not worked on</span><span>N/A Not applicable</span><span class="cycle-hint">Click: blank → orange → green → blank</span></div>'
+head=re.sub(r'<div class="legend">.*?</div>',lambda m:legend,head,flags=re.S)
 (ROOT/'index.html').write_text(head,encoding='utf-8')
-# Preserve approved table and history renderers; remove all local persistence.
-render=approved[approved.index('function render(){'):approved.index('function record(')]
-render=render.replace("state.user;","(typeof state.user==='string'?state.user:state.user?.username)||'Account';")
-render=render.replace("(selected===r.id?'selected':'')","(selected===r.id?'selected':'')")
-render=render.replace("(v==='done'?'checked':'')","(v==='done'?'checked':'')+' '+(pending.has(r.id+':'+c.key)?'disabled':'')")
-render=render.replace("'Check or uncheck any box to try the activity record.'","'Server-recorded account and timestamp for shared changes.'")
-render=render.replace('No preview changes yet.','No shared changes yet.').replace('Try a checkbox. The account, company, item and exact time will appear here.','Confirmed changes show the account, company, item and server time here.')
-render=render.replace("document.getElementById('note').value=state.notes[selected]||''","document.getElementById('note').value=drafts.has(selected)?drafts.get(selected):(state.notes[selected]||'');document.getElementById('saveNote').disabled=pending.has(selected+':note')")
-render=render.replace("const row=BASE.companies.find(r=>r.id===selected);", "const row=BASE.companies.find(r=>r.id===selected)||{name:'No companies'};")
-render=render.replace("esc(e.action)","esc(e.action)+' · '+esc(e.before)+' → '+esc(e.after)")
-(ROOT/'render.js.part').write_text(render,encoding='utf-8')
+# Maintained renderer is canonical; do not overwrite fixes with the old design preview.
+render=(ROOT/'render.js.part').read_text(encoding='utf-8')
 runtime=(ROOT/'runtime.js.part').read_text(encoding='utf-8')
 (ROOT/'app.js').write_text(runtime.replace('// APPROVED_RENDER',render),encoding='utf-8')
 print('Built public shell from approved intact HTML; source records excluded.')

@@ -1,4 +1,6 @@
-# Year-End Close v1.1.1
+# Year-End Close v1.1.2
+
+Activity and notes are closed by default, leaving the checklist full-width. Use **Show activity & notes** or click a company to open the existing panel. Close with × or Escape; keyboard focus returns to the toggle. Closing preserves saved notes, history and unsaved drafts. Reload starts closed; no additional browser storage or backend changes. Run `tests/test_collapsed_details.py` for synthetic desktop/phone keyboard, ARIA, data-preservation and 12-column coverage.
 
 ## Status legend
 

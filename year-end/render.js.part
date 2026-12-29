@@ -1,6 +1,16 @@
+function completion(companies,columns,effective){
+ let done=0,applicable=0;
+ for(const row of companies)for(const col of columns){const value=effective(row,col.key);if(value!=='na'){applicable++;if(value==='done')done++}}
+ return {done,applicable,percent:applicable?Math.floor(done*100/applicable):null};
+}
+function completionMarkup(stats,label){
+ const detail=label+' · '+stats.done+' of '+stats.applicable+' applicable tasks done; N/A excluded. Orange is unfinished.';
+ return '<div class="completion-meter" title="'+esc(detail)+'"><span class="completion-percent">'+(stats.percent===null?'N/A':stats.percent+'%')+'</span>'+(stats.percent===null?'<span class="completion-na">No applicable tasks</span>':'<progress max="'+stats.applicable+'" value="'+stats.done+'" aria-label="'+esc(label)+'" aria-valuetext="'+esc(detail)+'"></progress>')+'</div>';
+}
 function render(){
  document.getElementById('userlabel').textContent=(typeof state.user==='string'?state.user:state.user?.username)||'Account';
- document.getElementById('thead').innerHTML='<tr><th scope="col">Company</th>'+BASE.columns.map(c=>'<th scope="col">'+esc(c.label)+'</th>').join('')+'<th scope="col">Done</th></tr>';
+ document.getElementById('overallCompletion').innerHTML='<span class="completion-caption">Overall completion</span>'+completionMarkup(completion(BASE.companies,BASE.columns,val),'All companies · 2026')+'<span class="completion-scope">All companies · 2026</span>';
+ document.getElementById('thead').innerHTML='<tr><th scope="col">Company</th>'+BASE.columns.map(c=>'<th scope="col">'+completionMarkup(completion(BASE.companies,[c],val),'All companies · 2026 · '+c.label)+'<span class="task-label">'+esc(c.label)+'</span></th>').join('')+'<th scope="col">Done</th></tr>';
  const q=document.getElementById('search').value.trim().toLowerCase(), incomplete=document.getElementById('incomplete').checked;
  const rows=BASE.companies.filter(r=>r.name.toLowerCase().includes(q)&&(!incomplete||BASE.columns.some(c=>!['done','na'].includes(val(r,c.key)))));
  document.getElementById('tbody').innerHTML=rows.map(r=>{const done=BASE.columns.filter(c=>val(r,c.key)==='done').length, applicable=BASE.columns.filter(c=>val(r,c.key)!=='na').length;return '<tr data-company="'+r.id+'" class="'+(selected===r.id?'selected':'')+'"><td><button class="company" data-select="'+r.id+'">'+esc(r.name)+'</button></td>'+BASE.columns.map(c=>{const v=val(r,c.key),last=state.events.find(e=>e.row===r.id&&e.col===c.key),hint=last?last.user+' · '+when(last.time)+' · '+last.action:'Imported workbook mark; original editor not recorded';return '<td class="checkcell">'+(v==='na'?'<span class="na" title="Not applicable in source workbook">N/A</span>':'<label title="'+esc((v==='in_progress'?'In process · Next: done':v==='done'?'Done · Next: not worked on':'Not worked on · Next: in process')+' · '+hint)+'"><input type="checkbox" data-state="'+v+'" aria-checked="'+(v==='in_progress'?'mixed':v==='done'?'true':'false')+'" data-row="'+r.id+'" data-col="'+c.key+'" aria-label="'+esc(r.name+' — '+c.label)+'" '+(v!=='open'?'checked':'')+' '+(pending.has(r.id+':'+c.key)?'disabled':'')+'></label>')+'</td>'}).join('')+'<td class="progress">'+done+'/'+applicable+'</td></tr>'}).join('');

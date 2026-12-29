@@ -1,4 +1,11 @@
-# Year-End Close v1.1.2
+# Year-End Close v1.1.3
+
+## Completion indicators
+
+A compact percentage and progress bar sit above every dynamic task heading, with overall completion centered at the top. All indicators use **all companies in 2026**, unaffected by search or Unfinished only. Completion is confirmed `done / applicable task cells`; `na` is excluded, and orange/in-progress and blank each earn zero credit. Overall is weighted by applicable cells, not an average of column percentages. Hover/accessibility text provides exact counts. Whole percentages round down, so 100% requires every applicable cell to be done; native bars retain the exact count ratio. All-N/A or empty scopes display N/A with no bar.
+
+Indicators recompute through the existing render on confirmed saves, recovery, refresh, remote focus/poll snapshots and reload; pending saves retain confirmed values. No auth, transport, backend, persistence, year eligibility or data-writing behavior changes. The existing app supports 2026 only; no year switch is introduced. Maintained sources: `render.js.part`, `completion.css`, and shell builder. Tests: `node tests/test_completion.cjs` plus `python tests/test_completion_ui.py` (24 companies, 12 columns, desktop/390/320, intercepted synthetic RPC; optional `YEC_TEST_URL` for hosted assets). Evidence is outside the public repository in `OneDrive/Hermes/Documents/Year End Close Design/Progress Indicators Release/`.
+
 
 Activity and notes are closed by default, leaving the checklist full-width. Use **Show activity & notes** or click a company to open the existing panel. Close with × or Escape; keyboard focus returns to the toggle. Closing preserves saved notes, history and unsaved drafts. Reload starts closed; no additional browser storage or backend changes. Run `tests/test_collapsed_details.py` for synthetic desktop/phone keyboard, ARIA, data-preservation and 12-column coverage.
 

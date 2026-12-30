@@ -21,7 +21,7 @@ async function mutate(action,row,col,value){const key=row+':'+col;if(pending.has
 let ownerSort=1;
 const originalOwner=row=>String(row.owner??'').trim()||String(row.section??'').trim()||'Unassigned';
 const responsiblePerson=row=>String(state.overrides[row.id+':owner']??originalOwner(row));
-const ownerRoster=()=>[...new Set(['Unassigned',...BASE.companies.map(originalOwner)])].sort((a,b)=>a.localeCompare(b));
+const ownerRoster=()=>[...new Set(['Unassigned','Kelsey',...BASE.companies.map(originalOwner)])].sort((a,b)=>a.localeCompare(b));
 function ownerSelect(row){const owner=responsiblePerson(row);return '<select class="owner-select" data-row="'+esc(row.id)+'" data-col="owner" aria-label="'+esc('Responsible person for '+row.name)+'" '+(pending.has(row.id+':owner')?'disabled':'')+'>'+ownerRoster().map(name=>'<option value="'+esc(name)+'" '+(name===owner?'selected':'')+'>'+esc(name)+'</option>').join('')+'</select>'}
 document.getElementById('thead').addEventListener('click',event=>{if(event.target.closest('#sortOwner')){ownerSort*=-1;render()}});
 function completion(companies,columns,effective){

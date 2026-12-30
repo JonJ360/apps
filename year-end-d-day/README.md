@@ -1,4 +1,6 @@
-# Year End D-Day v1.0.2
+# Year End D-Day v1.0.3
+
+Kelsey is selectable in addition to the original source roster; existing assignments and source provenance are unchanged.
 
 Each responsible-person cell is a dropdown using the source roster plus Unassigned. Reassignments are shared, version-checked, receipt-protected and audited from/to; sorting/search use the confirmed current owner. Source workbook ownership remains read-only provenance. No task status or note changes follow from reassignment.
 

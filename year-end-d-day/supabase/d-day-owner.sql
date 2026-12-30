@@ -27,7 +27,7 @@ begin
   if p_data ? 'col' and p_data->>'col' is distinct from 'owner' then raise exception 'Invalid responsible-person field';end if;
   select r.value into task from jsonb_array_elements(w.source#>'{years,2026,companies}') r where r.value->>'id'=rowkey;
   if task is null then raise exception 'Invalid task';end if;
-  if v<>'Unassigned' and not exists(
+  if v not in ('Unassigned','Kelsey') and not exists(
    select 1 from jsonb_array_elements(w.source#>'{years,2026,companies}') r
    where coalesce(nullif(btrim(r.value->>'owner'),''),nullif(btrim(r.value->>'section'),''),'Unassigned')=v
   ) then raise exception 'Choose a responsible person from the checklist roster';end if;

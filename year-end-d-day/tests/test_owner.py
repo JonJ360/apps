@@ -37,7 +37,7 @@ def run():
                 page.goto(f'http://127.0.0.1:{server.server_port}/')
                 owner=page.get_by_role('combobox',name='Responsible person for Alpha',exact=True)
                 expect(owner).to_have_value('Zoe',timeout=2000)
-                assert owner.locator('option').all_text_contents()==['Amy','Unassigned','Zoe']
+                assert owner.locator('option').all_text_contents()==['Amy','Kelsey','Unassigned','Zoe']
                 expect(owner.locator('option:checked')).to_have_text('Zoe')
                 assert owner.evaluate('(e)=>getComputedStyle(e).textAlign')=='center'
                 assert owner.evaluate('(e)=>parseFloat(getComputedStyle(e).fontSize)') >= (13 if width<600 else 15)

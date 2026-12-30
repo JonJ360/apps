@@ -13,6 +13,8 @@ th:last-child{width:9%}
 #tbody .progress{font-size:14px}
 #thead .completion-percent{font-size:15px}
 .sort-owner{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;text-align:center;line-height:1.5;padding:2px;white-space:normal;width:100%}
+.owner-select{width:100%;min-width:0;max-width:100%;font:inherit;color:inherit;background:var(--panel,#fff);border:1px solid #ccd3dd;border-radius:6px;padding:8px 2px;text-align:center;text-align-last:center}
+.owner-select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .sort-owner:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
 .sort-owner span{display:inline-block}
 .checkcell label{min-height:52px}

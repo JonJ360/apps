@@ -38,9 +38,9 @@ def run():
                 assert page.locator('.company').first.evaluate('(e)=>parseFloat(getComputedStyle(e).fontSize)') >= (14 if width<600 else 16)
                 assert page.locator('.responsible-person').first.evaluate('(e)=>parseFloat(getComputedStyle(e).fontSize)') >= (13 if width<600 else 15)
                 assert page.locator('#thead th,#tbody td,.company,.sort-owner').evaluate_all('(els)=>els.every(e=>getComputedStyle(e).textAlign==="center")'), 'Every column heading, cell and task/sort label must be centered'
-                owners=page.locator('#tbody .responsible-person').all_text_contents();assert owners==sorted(owners,key=str.casefold)
-                page.click('#sortOwner');expect(page.locator('#thead th').first).to_have_attribute('aria-sort','descending');assert page.locator('#tbody .responsible-person').all_text_contents()==list(reversed(owners))
-                page.click('#sortOwner');expect(page.locator('#thead th').first).to_have_attribute('aria-sort','ascending');assert page.locator('#tbody .responsible-person').all_text_contents()==owners
+                owners=page.locator('#tbody .owner-select').evaluate_all('(els)=>els.map(e=>e.value)');assert owners==sorted(owners,key=str.casefold)
+                page.click('#sortOwner');expect(page.locator('#thead th').first).to_have_attribute('aria-sort','descending');assert page.locator('#tbody .owner-select').evaluate_all('(els)=>els.map(e=>e.value)')==list(reversed(owners))
+                page.click('#sortOwner');expect(page.locator('#thead th').first).to_have_attribute('aria-sort','ascending');assert page.locator('#tbody .owner-select').evaluate_all('(els)=>els.map(e=>e.value)')==owners
                 expect(page.locator('#overallCompletion .completion-percent')).to_have_text('50%')
                 expect(page.locator('aside')).not_to_be_visible()
                 for query in ['Alpha','detail needle','preparation']:

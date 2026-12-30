@@ -1,4 +1,6 @@
-# Year End D-Day v1.0.1
+# Year End D-Day v1.0.2
+
+Each responsible-person cell is a dropdown using the source roster plus Unassigned. Reassignments are shared, version-checked, receipt-protected and audited from/to; sorting/search use the confirmed current owner. Source workbook ownership remains read-only provenance. No task status or note changes follow from reassignment.
 
 Larger centered table typography: desktop tasks16px, responsible-person15px; phone tasks14px, responsible-person13px. All column headings, cells and sort/task labels are centered. Responsible-person sorting and shared data behavior are unchanged.
 

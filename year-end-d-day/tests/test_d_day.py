@@ -35,6 +35,9 @@ def run():
                 page.goto(f'http://127.0.0.1:{server.server_port}/');expect(page.locator('#tbody tr')).to_have_count(3)
                 expect(page.locator('#login')).not_to_be_visible();expect(page.locator('h1')).to_contain_text('Year End D-Day');expect(page.locator('h1')).to_contain_text('SMI · 2026')
                 expect(page.locator('#thead th').first).to_contain_text('Responsible Person');expect(page.locator('#thead th').nth(1)).to_have_text('Task');expect(page.locator('#thead .task-label')).to_have_text('Status')
+                assert page.locator('.company').first.evaluate('(e)=>parseFloat(getComputedStyle(e).fontSize)') >= (14 if width<600 else 16)
+                assert page.locator('.responsible-person').first.evaluate('(e)=>parseFloat(getComputedStyle(e).fontSize)') >= (13 if width<600 else 15)
+                assert page.locator('#thead th,#tbody td,.company,.sort-owner').evaluate_all('(els)=>els.every(e=>getComputedStyle(e).textAlign==="center")'), 'Every column heading, cell and task/sort label must be centered'
                 owners=page.locator('#tbody .responsible-person').all_text_contents();assert owners==sorted(owners,key=str.casefold)
                 page.click('#sortOwner');expect(page.locator('#thead th').first).to_have_attribute('aria-sort','descending');assert page.locator('#tbody .responsible-person').all_text_contents()==list(reversed(owners))
                 page.click('#sortOwner');expect(page.locator('#thead th').first).to_have_attribute('aria-sort','ascending');assert page.locator('#tbody .responsible-person').all_text_contents()==owners

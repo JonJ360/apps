@@ -1,4 +1,6 @@
-# Year End D-Day v1.0.0
+# Year End D-Day v1.0.1
+
+Larger centered table typography: desktop tasks16px, responsible-person15px; phone tasks14px, responsible-person13px. All column headings, cells and sort/task labels are centered. Responsible-person sorting and shared data behavior are unchanged.
 
 SMI · 2026 checklist, adapted from the existing Year End maintained shell/runtime/styles. The original app is untouched.
 
@@ -32,4 +34,4 @@ Snapshots: `{source:{years:{'2026':{columns:[{key,label}],companies:[{id,name,se
 
 Guarded mutations retain the original `{row,col?,value,expected_version,request_id}` payload and require a full snapshot response. Versions are keyed `row:col` or `row:note`. Three-state cycle is open → in_progress → done → open. Percentages use confirmed done/applicable cells, excluding N/A; no optimistic completion credit. Snapshot failures after successful authentication preserve the shared session instead of discarding a valid Year End login.
 
-No private source data is embedded in public assets. The additive migration is retained in `supabase/d-day.sql`; private import data and source-content verification remain outside Git. Real backend transaction/access checks and exact import reconciliation were executed separately; browser tests are synthetic and are not a live authenticated login/save test. The app and its Hub card are ready for publication; deployment is waiting for a foreground-authorized remote push. Release evidence will be retained privately.
+No private source data is embedded in public assets. The additive migration is retained in `supabase/d-day.sql`; private import data and source-content verification remain outside Git. Real backend transaction/access checks and exact import reconciliation were executed separately; browser tests are synthetic and are not a live authenticated login/save test. The app and its Hub card are published. Release evidence is retained privately.

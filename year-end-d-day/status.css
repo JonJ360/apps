@@ -1,0 +1,9 @@
+/* Explicit three-state artwork: never rely on OS checkbox/accent rendering. */
+.checkcell input{appearance:none;-webkit-appearance:none;box-sizing:border-box;width:20px;height:20px;border:1.5px solid #8d9cac;border-radius:4px;background:#fff;vertical-align:middle}
+.checkcell input[data-state="in_progress"],.checkcell input[data-state="done"]{border-color:transparent;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m4 10 4 4 8-9' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-position:center;background-size:18px 18px;background-repeat:no-repeat}
+.checkcell input[data-state="in_progress"]{background-color:#d97706}
+.checkcell input[data-state="done"]{background-color:#167050}
+.status-sample{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:18px;height:18px;border-radius:4px;border:1.5px solid #8d9cac;background:#fff;color:#fff;font-size:15px;font-weight:750;margin-right:4px}
+.status-sample.process{background:#d97706;border-color:#d97706}.status-sample.done{background:#167050;border-color:#167050}
+.legend .cycle-hint{color:#465f79}.legend{gap:12px}
+@media(forced-colors:active){.checkcell input{forced-color-adjust:none}.checkcell input:focus-visible{outline:3px solid Highlight}}

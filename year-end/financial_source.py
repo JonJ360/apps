@@ -46,7 +46,9 @@ def normalize(source,entry,as_of,source_hash):
         # never infer sign from magnitude, labels, aggregates or net totals.
         original=next(r for r in source['balance'] if r['id']==row['id'])
         detail=[a for a in original.get('detail',[]) if not a.get('synthetic')]
-        if (row['type']=='account' and row['parent']=='accumulated_depreciation'
+        allowance_identity=(row['parent']=='current_assets' and row['number']=='105'
+                and len(detail)==1 and detail[0].get('account_number')=='105-00-00')
+        if (row['type']=='account' and (row['parent']=='accumulated_depreciation' or allowance_identity)
                 and len(detail)==1 and len(row['accounts'])==1 and amount is not None):
             a=detail[0]
             if (a.get('typical_balance')==1 and a.get('account_number','').split('-')[0]==row['number']

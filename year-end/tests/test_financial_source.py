@@ -57,4 +57,26 @@ class SourceTests(unittest.TestCase):
             self.assertFalse(self.load().normalize(x,{'app_id':'SYNTH','version':'v1'},'2027-01-01','a'*64)['balance'][1]['reviewable'])
         x=copy.deepcopy(e);x['balance'][1]['detail'][0].update(ending_balance='-10',ytd_debit='13',ytd_credit='3');x['balance'][1]['values']['current_balance']='10'
         self.assertTrue(self.load().normalize(x,{'app_id':'SYNTH','version':'v1'},'2027-01-01','a'*64)['balance'][1]['reviewable'])
+    def test_allowance_exact_identity_credit_display(self):
+        import copy
+        e=self.fixture();r=e['balance'][1]
+        r.update(id='current_assets:account:105',parent_id='current_assets',account_number='105')
+        r['values']['current_balance']='-10'
+        r['detail']=[{'account_index':36,'account_number':'105-00-00','ending_balance':'10','typical_balance':1,'ytd_debit':'3','ytd_credit':'13'}]
+        def normalized(x):return self.load().normalize(x,{'app_id':'SYNTH','version':'v1'},'2027-01-01','a'*64)
+        self.assertTrue(normalized(e)['balance'][1]['reviewable'])
+        for field,value in [('account_number','105-00-01'),('typical_balance',0),('ytd_credit','14')]:
+            x=copy.deepcopy(e);x['balance'][1]['detail'][0][field]=value
+            self.assertFalse(normalized(x)['balance'][1]['reviewable'])
+        for field,value in [('row_type','section'),('parent_id','cash'),('account_number','106')]:
+            x=copy.deepcopy(e);x['balance'][1][field]=value
+            self.assertFalse(normalized(x)['balance'][1]['reviewable'])
+        x=copy.deepcopy(e);x['balance'][1]['values']['current_balance']='10'
+        x['balance'][1]['detail'][0]['ending_balance']='-10'
+        self.assertFalse(normalized(x)['balance'][1]['reviewable'])
+        x=copy.deepcopy(e);x['balance'][1]['detail'].append({'account_index':99,'account_number':'105-00-01','ending_balance':'0'})
+        self.assertFalse(normalized(x)['balance'][1]['reviewable'])
+        self.assertEqual(normalized(e)['accounts'][0]['number'],'105-00-00')
+        self.assertEqual(normalized(e)['accounts'][0]['balance'],'10')
+        self.assertEqual(normalized(e)['balance'][1]['values']['current_balance'],'-10')
 if __name__=='__main__':unittest.main()

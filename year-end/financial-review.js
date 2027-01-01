@@ -1,0 +1,50 @@
+/* Private financial data stays in memory. Existing opaque Year-End session only. */
+'use strict';
+let financialState=null,financialBusy=false,financialSequence=0,financialUncertain=false;
+const financialDialog=$('financialReview');
+function financialReset(){financialSequence++;financialState=null;financialBusy=false;financialUncertain=false;$('financialRows').replaceChildren();$('financialDisclosure').textContent='';$('financialHistory').replaceChildren();$('financialVersion').replaceChildren();$('financialCompany').replaceChildren();$('financialError').textContent='';if(financialDialog.open)financialDialog.close()}
+window.addEventListener('yec:locked',financialReset);
+function financialDenied(error){financialReset();if(error.sessionExpired){gate();$('authError').textContent=error.message;$('authError').hidden=false;return}for(const id of ['financialCompany','financialVersion','financialRefresh'])$(id).disabled=false;financialDialog.showModal();$('financialDisclosure').textContent='Private financial source locked. Ordinary checklist access is unchanged.';$('financialError').textContent=error.message}
+function financialMoney(value){if(value===undefined||value===null)return '';const n=Number(value);return Number.isFinite(n)?n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):String(value)}
+async function financialApi(action,data){const control=new AbortController(),timer=setTimeout(()=>control.abort(),20000);try{
+ const response=await fetch(API.replace('/yec_api','/yec_financial_api'),{method:'POST',headers:{apikey:PUBLIC_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_action:action,p_token:token||null,p_data:data}),cache:'no-store',signal:control.signal});
+ let result;try{result=await response.json()}catch{const e=Error('Invalid financial server response. Refresh to reconcile.');e.status=response.status;e.authDenied=response.status===401||response.status===403;e.sessionExpired=response.status===401;throw e}if(!response.ok||result.error){const e=Error(result.message||result.error||'Financial request failed');e.status=result.code==='40001'?409:response.status;e.authDenied=response.status===401||response.status===403;e.sessionExpired=result.code==='28000'||(response.status===401&&result.code!=='42501');throw e}return result;
+}finally{clearTimeout(timer)}}
+function financialRowReviewed(row){return row.reviewable&&row.accounts.length>0&&row.accounts.every(key=>financialState.reviews.some(r=>r.account_key===key&&r.effective_reviewed===true))}
+function financialRender(){
+ const s=financialState,d=s?.document;$('financialRefresh').disabled=financialBusy;$('financialCompany').disabled=financialBusy;$('financialVersion').disabled=financialBusy;
+ if(!d){$('financialRows').replaceChildren();$('financialDisclosure').textContent='No validated financial source has been published for this company yet. Missing source is not a zero balance or completed review.';return}
+ $('financialVersion').innerHTML=s.versions.map(v=>'<option value="'+esc(v.id)+'" '+(v.id===s.document_id?'selected':'')+'>'+esc(v.export_version+' · source '+v.source_as_of+(v.current?' · Current':' · History'))+'</option>').join('');
+ $('financialDisclosure').textContent=d.company+' · '+d.year+' · '+(d.preliminary?'PRELIMINARY · ':'')+'Period cutoff '+d.cutoff+' · Source as of '+d.source_as_of+' · '+d.scope_note+' · Full scope: '+d.scope+' · '+(s.current?'Current source.':'Historical source and reviewed snapshot — read-only.')+' Green means reviewed backing account values, NOT Financials Complete, CPA delivery, GP posting or final close.';
+ const statement=$('financialStatement').value,rows=statement==='income'?d.income:d.balance;
+ $('financialTableHeading').innerHTML='<tr><th>Account / line</th><th>'+(statement==='income'?'Annual income 2026':'Balance 2026')+'</th><th>Prior year</th><th>Digital review</th></tr>';
+ $('financialRows').innerHTML=rows.map(row=>{
+  const isBalance=statement==='balance',reviewed=isBalance&&financialRowReviewed(row),v=row.values||{},records=isBalance?(s.reviews||[]).filter(r=>row.accounts.includes(r.account_key)):[],linked=records.filter(r=>r.task_key),hasReview=records.some(r=>r.reviewed),capital=isBalance&&d.accounts.some(a=>row.accounts.includes(a.key)&&a.required_task==='G');
+  const hint=records.filter(r=>r.actor).map(r=>(r.effective_reviewed?'Reviewed':'Review no longer current')+' · '+r.actor+' · '+when(r.reviewed_at)+(r.origin_document&&r.origin_document!==s.document_id?' · carried from '+r.origin_document:'')+(r.task_key?' · task '+r.task_key+' v'+r.task_version:'')+(r.evidence?' · '+r.evidence:'')).join('\n');
+  return '<tr data-row-id="'+esc(row.id)+'" class="'+(reviewed?'reviewed ':'')+((row.type||row.row_type)==='account'?'financial-account':'financial-total')+'"><td title="'+esc(hint)+'">'+(row.number||row.account_number?'<span class="financial-number">'+esc(row.number||row.account_number)+'</span> ':'')+esc(row.label)+'</td><td title="'+esc(v.current_balance??v.current_ytd??'')+'">'+esc(financialMoney(isBalance?v.current_balance:v.current_ytd))+'</td><td>'+esc(financialMoney(isBalance?v.prior_balance:v.prior_ytd))+'</td><td>'+(!isBalance?'Read-only':row.reviewable?'<button type="button" class="btn review-row" data-review-row="'+esc(row.id)+'" aria-pressed="'+reviewed+'" '+(financialBusy||!s.current||financialUncertain?'disabled':'')+'>'+(reviewed?'✓ Reviewed · reopen':capital?'Review · allocation task G':'Mark reviewed')+'</button><small>'+esc((linked.length?'Linked task G · ':'')+(hasReview&&!reviewed?'Review invalidated; rereview required.':reviewed?'All backing accounts reviewed.':row.accounts.length+' backing account(s) · unreviewed.'))+'</small>':'<small>Derived / subtotal: no complete validated backing-account scope. Not marked reviewed.</small>')+'</td></tr>';
+ }).join('');
+ $('financialHistory').innerHTML='<summary>Review audit · '+(s.events||[]).length+' event(s) · immutable source ID '+esc(s.document_id)+'</summary>'+(s.events||[]).map(e=>'<p><b>'+esc(e.username)+'</b> · '+esc(e.action)+' · '+esc(when(e.created_at))+'<br>'+esc(e.detail?.row_id||'')+(e.detail?.evidence?' · '+esc(e.detail.evidence):'')+'</p>').join('');
+}
+async function financialLoad(documentId){
+ if(!token||!state||financialBusy)return;const generation=epoch,sequence=++financialSequence,company=$('financialCompany').value;
+ financialBusy=true;financialState=null;financialUncertain=false;$('financialRows').replaceChildren();$('financialHistory').replaceChildren();$('financialDisclosure').textContent='Loading private financial source…';$('financialError').textContent='';$('financialCompany').disabled=$('financialVersion').disabled=$('financialRefresh').disabled=true;
+ try{const s=await financialApi('snapshot',{company_id:company,...(documentId?{document_id:documentId}:{})});if(generation!==epoch||sequence!==financialSequence)return;financialState=s}
+ catch(e){if(generation!==epoch||sequence!==financialSequence)return;if(e.authDenied){financialDenied(e);return}$('financialError').textContent=e.message}
+ finally{if(generation===epoch&&sequence===financialSequence){financialBusy=false;financialRender()}}
+}
+$('financialReviewOpen').onclick=()=>{if(!state)return;$('financialCompany').innerHTML=BASE.companies.map(r=>'<option value="'+esc(r.id)+'" '+(r.id===selected?'selected':'')+'>'+esc(r.name)+'</option>').join('');financialDialog.showModal();financialLoad()};
+$('financialReviewClose').onclick=()=>{financialDialog.close();$('financialReviewOpen').focus()};
+$('financialCompany').onchange=()=>financialLoad();$('financialVersion').onchange=()=>financialLoad($('financialVersion').value);$('financialRefresh').onclick=()=>financialLoad();$('financialStatement').onchange=()=>financialRender();
+$('financialRows').addEventListener('click',async event=>{
+ const b=event.target.closest('[data-review-row]');if(!b||financialBusy||financialUncertain||!financialState?.current)return;
+ const row=financialState.document.balance.find(r=>r.id===b.dataset.reviewRow);if(!row)return;const desired=!financialRowReviewed(row);
+ const capital=desired&&financialState.document.accounts.some(a=>row.accounts.includes(a.key)&&a.required_task==='G'),taskVersion=financialState.task_g_version;let evidence='';
+ if(capital){if(!confirm('Paid-in-capital is reviewed only after owner allocations are genuinely complete and reconcile to this exact source amount. A historical green task alone is not evidence. Link this review explicitly to completed task G?'))return;evidence=prompt('Describe the saved owner-allocation reconciliation and evidence you verified against this source balance (required).')||'';if(evidence.trim().length<8){$('financialError').textContent='No review saved. Specific reviewed-value allocation evidence is required.';return}}
+ else if(desired&&!confirm('Confirm you reviewed '+row.label+' and every backing account at the displayed source balance. This does not complete Financials Complete or CPA delivery.'))return;
+ const generation=epoch,sequence=financialSequence,request={company_id:financialState.document.company_id,scope:financialState.document.scope,document_id:financialState.document_id,row_id:row.id,reviewed:desired,expected_revision:financialState.revision,expected_task_version:capital?taskVersion:null,request_id:crypto.randomUUID(),task_key:capital?'G':'',evidence};
+ financialBusy=true;$('financialError').textContent='';financialRender();
+ try{const result=await financialApi('review',request);if(generation!==epoch||sequence!==financialSequence)return;financialState=result}
+ catch(e){if(generation!==epoch||sequence!==financialSequence)return;if(e.authDenied){financialDenied(e);return}financialUncertain=true;$('financialError').textContent=(e.status===409?'Version conflict. ':'Save not confirmed. ')+e.message+' Refresh before another review. Request '+request.request_id}
+ finally{if(generation===epoch&&sequence===financialSequence){financialBusy=false;financialRender()}}
+});
+window.addEventListener('yec:snapshot',()=>{if(financialDialog.open&&!financialBusy)financialLoad()});

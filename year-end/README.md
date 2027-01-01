@@ -1,4 +1,19 @@
-# Year-End Close v1.1.3
+# Year-End Close v1.2.0
+
+## Private digital financial review
+
+**Review financials** opens authenticated, server-retained annual income statements and balance sheets for the 2026 roster. This new confidential feature accepts only the existing JONJ account; ordinary checklist self-registration does not grant financial access. Existing checklist authorization is unchanged. Company/segment scope, source capture date, annual cutoff and preliminary disclosures appear above each source version. Source documents never enter the public bundle or browser storage.
+
+Balance-sheet account rows can be explicitly reviewed or reopened. The **entire row** is green only when every validated backing account is reviewed. Paid-in-capital requires explicit linkage to completed task G plus reviewed-value owner-allocation evidence; an old green task alone never seeds review. Current linked reviews invalidate when that task reopens or its version changes. Income statements are read-only. Derived lines without a complete validated backing-account scope cannot be marked reviewed.
+
+Each operator-published source is immutable. Only exact company/year/full account scope and account identity with the same balance may carry review to the next version. Changed, new, split, removed/re-added accounts require rereview; historical source/review provenance stays available. Imports and exact retries are idempotent. A company-scope CAS revision prevents stale-session writes. Task-linked evidence also carries the task version observed before review; a done→reopen→done cycle rejects stale evidence instead of relabeling it with the newer task version. Financial authorization denial purges financial memory/DOM and invalidates in-flight generations. Owner-feature denial preserves ordinary checklist access; expired-session denial additionally purges the expired app session. Audit events and receipts are private and immutable. Review/export never changes **Financials Complete**, task statuses, CPA delivery or GP/BC data.
+
+Apply `supabase/yearend-financial-review.sql` as an additive migration. Only `yec_financial_api(text,text,jsonb)` is browser-executable; its opaque-session owner check is server-side. Five new tables have RLS and no direct public/anon/authenticated/service-role privileges. The operator-only publisher is not browser callable. Existing functions, policies and grants are not replaced.
+
+`financial_source.py --manifest <private manifest> --output <private output>` reads the delivered source-map handoff, validates exact manifest/source fingerprints and company/segment identity, and writes only outside this public repository. Publishing/import/readback evidence stays private. No automatic source editing, workbook editing, task completion or generic historical-green conversion occurs.
+
+Tests: `python tests/test_financial_source.py`, `node tests/test_financial_backend.cjs` (isolated PostgreSQL/PGlite; optional native harness via `YEC_PG_NATIVE=1`), `python tests/test_financial_ui.py` (explicitly synthetic intercepted browser transport; optional hosted `YEC_TEST_URL`). Native isolated PostgreSQL exercises actual independent-session lock waits for review/CAS, source-publication/review and task-reopen races. Existing regression suites remain mandatory.
+
 
 ## Completion indicators
 

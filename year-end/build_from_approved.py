@@ -23,6 +23,12 @@ head=head.replace('<aside aria-label="Change history">', '<aside id="activityNot
 head=head.replace('Create your own account to record changes under your username.','Create your own account to record changes under your username. Your sign-in is remembered on this browser for up to seven days. Use Log out on shared devices.')
 legend='<div class="legend"><span><span class="status-sample done" aria-hidden="true">✓</span> Done</span><span><span class="status-sample process" aria-hidden="true">✓</span> In process</span><span><span class="status-sample" aria-hidden="true"></span> Not worked on</span><span>N/A Not applicable</span><span class="cycle-hint">Click: blank → orange → green → blank</span></div>'
 head=re.sub(r'<div class="legend">.*?</div>',lambda m:legend,head,flags=re.S)
+# Additive private financial panel; approved checklist geometry remains unchanged.
+head=head.replace('1.1.3','1.2.0')
+head=head.replace('</head>','<link rel="stylesheet" href="financial-review.css?v=1.2.0"></head>')
+head=head.replace('<button class="btn" id="refresh">','<button class="btn" id="financialReviewOpen">Review financials</button><button class="btn" id="refresh">')
+financial_panel=(ROOT/'financial-review.html.part').read_text(encoding='utf-8')
+head=head.replace('<script src="app.js?v=1.2.0" defer></script>',financial_panel+'<script src="app.js?v=1.2.0" defer></script><script src="financial-review.js?v=1.2.0" defer></script>')
 (ROOT/'index.html').write_text(head,encoding='utf-8')
 # Maintained renderer is canonical; do not overwrite fixes with the old design preview.
 render=(ROOT/'render.js.part').read_text(encoding='utf-8')

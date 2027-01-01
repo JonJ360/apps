@@ -29,6 +29,9 @@ head=head.replace('</head>','<link rel="stylesheet" href="financial-review.css?v
 head=head.replace('<button class="btn" id="refresh">','<button class="btn" id="financialReviewOpen">Review financials</button><button class="btn" id="refresh">')
 financial_panel=(ROOT/'financial-review.html.part').read_text(encoding='utf-8')
 head=head.replace('<script src="app.js?v=1.2.0" defer></script>',financial_panel+'<script src="app.js?v=1.2.0" defer></script><script src="financial-review.js?v=1.2.0" defer></script>')
+head=head.replace('1.2.0','1.2.1')
+head=head.replace('<label for="username">','<p id="sharedStatus" role="status">Existing 360 sign-in for jonj@360-llc.com uses the existing JONJ account. Staff keep their Year-End username and password.</p><p><a href="https://jonj360.github.io/SMI-AR-CRM/" target="_blank" rel="noopener">Open AR CRM to sign in</a></p><button type="button" class="btn" id="sharedSignIn">Use existing 360 sign-in</button><label for="username">')
+head=head.replace('<script src="app.js?v=1.2.1" defer>', '<script src="../vendor/supabase.min.js" defer></script><script src="../shared-session.js" defer></script><script src="app.js?v=1.2.1" defer>')
 (ROOT/'index.html').write_text(head,encoding='utf-8')
 # Maintained renderer is canonical; do not overwrite fixes with the old design preview.
 render=(ROOT/'render.js.part').read_text(encoding='utf-8')

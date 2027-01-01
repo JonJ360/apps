@@ -40,6 +40,19 @@ def normalize(source,entry,as_of,source_hash):
         row['accounts']=sorted(set(row['accounts']))
         amount=row['values'].get('current_balance')
         row['reviewable']=bool(row['accounts']) and amount is not None and sum((Decimal(accounts[k]['balance']) for k in row['accounts']),Decimal(0))==Decimal(amount)
+        # A credit-normal contra asset is presented debit-signed, while the
+        # stable account record retains its credit-normal balance. Require a
+        # single explicit full account identity and debit/credit reconciliation;
+        # never infer sign from magnitude, labels, aggregates or net totals.
+        original=next(r for r in source['balance'] if r['id']==row['id'])
+        detail=[a for a in original.get('detail',[]) if not a.get('synthetic')]
+        if (row['type']=='account' and row['parent']=='accumulated_depreciation'
+                and len(detail)==1 and len(row['accounts'])==1 and amount is not None):
+            a=detail[0]
+            if (a.get('typical_balance')==1 and a.get('account_number','').split('-')[0]==row['number']
+                    and a.get('ytd_debit') is not None and a.get('ytd_credit') is not None):
+                credit_net=Decimal(a['ytd_credit'])-Decimal(a['ytd_debit'])
+                row['reviewable']=(Decimal(a['ending_balance'])==credit_net and Decimal(amount)==-credit_net)
     income=[{k:r.get(k) for k in ('id','parent_id','row_type','level','label','account_number','values')} for r in source.get('income',[])]
     return {'company_id':str(entry['app_id']),'company':entry.get('company',meta.get('company_name','')),'year':2026,'scope':scope,'scope_note':source.get('scope_note') or 'Consolidated company scope','cutoff':meta['period_end'],'source_as_of':as_of,'source_hash':source_hash,'export_version':entry['version'],'preliminary':bool(entry.get('preliminary',False)),'accounts':list(accounts.values()),'balance':rows,'income':income}
 

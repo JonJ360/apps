@@ -32,4 +32,29 @@ class SourceTests(unittest.TestCase):
         self.assertEqual(d['accounts'][0]['required_task'],'G')
         e['balance'].append(e['balance'][1].copy())
         with self.assertRaises(ValueError):m.normalize(e,{'app_id':'SYNTH','version':'v1'},'2027-01-01','a'*64)
+    def test_credit_contra_display_reconciles_by_direct_identity(self):
+        for number,index in [('161',16),('171',32),('181',34),('191',347)]:
+            with self.subTest(number=number):
+                e=self.fixture();r=e['balance'][1];r.update(id='accumulated_depreciation:account:'+number,parent_id='accumulated_depreciation',account_number=number)
+                r['values']['current_balance']='-10'
+                r['detail']=[{'account_index':index,'account_number':number+'-00-00','ending_balance':'10','typical_balance':1,'ytd_debit':'3','ytd_credit':'13'}]
+                d=self.load().normalize(e,{'app_id':'SYNTH','version':'v1'},'2027-01-01','a'*64)
+                self.assertTrue(d['balance'][1]['reviewable'])
+                self.assertEqual(d['accounts'][0]['balance'],'10')
+                self.assertEqual(d['balance'][1]['values']['current_balance'],'-10')
+    def test_contra_mismatch_ambiguity_and_aggregate_are_not_inferred(self):
+        import copy
+        e=self.fixture();r=e['balance'][1];r.update(id='accumulated_depreciation:account:161',parent_id='accumulated_depreciation',account_number='161');r['values']['current_balance']='-10'
+        r['detail']=[{'account_index':16,'account_number':'161-00-00','ending_balance':'10','typical_balance':1,'ytd_debit':'3','ytd_credit':'13'}]
+        cases=[]
+        for field,value in [('account_number','999'),('parent_id','cash'),('row_type','section')]:
+            x=copy.deepcopy(e);x['balance'][1][field]=value;cases.append(x)
+        for field,value in [('typical_balance',0),('ytd_credit','14')]:
+            x=copy.deepcopy(e);x['balance'][1]['detail'][0][field]=value;cases.append(x)
+        x=copy.deepcopy(e);del x['balance'][1]['detail'][0]['ytd_credit'];cases.append(x)
+        x=copy.deepcopy(e);x['balance'][1]['detail'].append({'account_index':99,'account_number':'161-00-01','ending_balance':'0','typical_balance':1,'ytd_debit':'0','ytd_credit':'0'});cases.append(x)
+        for x in cases:
+            self.assertFalse(self.load().normalize(x,{'app_id':'SYNTH','version':'v1'},'2027-01-01','a'*64)['balance'][1]['reviewable'])
+        x=copy.deepcopy(e);x['balance'][1]['detail'][0].update(ending_balance='-10',ytd_debit='13',ytd_credit='3');x['balance'][1]['values']['current_balance']='10'
+        self.assertTrue(self.load().normalize(x,{'app_id':'SYNTH','version':'v1'},'2027-01-01','a'*64)['balance'][1]['reviewable'])
 if __name__=='__main__':unittest.main()

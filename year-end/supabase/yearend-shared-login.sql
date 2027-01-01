@@ -14,8 +14,9 @@ begin
  and u.email_confirmed_at is not null and (u.banned_until is null or u.banned_until<=now())
  for share;
  if not found then raise exception 'Shared sign-in is not authorized.' using errcode='42501'; end if;
- perform 1 from public.yec_users u where u.username='JONJ'
- and (u.locked_until is null or u.locked_until<=now()) for share;
+ -- Legacy password throttling cannot deny a separately verified 360 identity.
+ -- Auth bans and exact-owner checks above remain authoritative.
+ perform 1 from public.yec_users u where u.username='JONJ' for share;
  if not found then raise exception 'Shared sign-in is not authorized.' using errcode='42501'; end if;
  session_token:=pg_catalog.encode(extensions.gen_random_bytes(32),'hex');
  insert into public.yec_sessions(token_hash,username,expires_at)

@@ -19,6 +19,10 @@ def run():
             ctx.route('**/shared-session.js',lambda r:r.fulfill(body=STUB))
             def api(r):
                 b=r.request.post_data_json
+                if b['p_action']=='login':
+                    pg.evaluate('window.legacyLoginCalls=(window.legacyLoginCalls||0)+1')
+                if b['p_action']=='snapshot' and b.get('p_token')=='synthetic-expired':
+                    r.fulfill(status=401,json={'message':'Session expired'});return
                 if b['p_action']=='snapshot' and pg.evaluate('!!window.failSnapshotOnce'):
                     pg.evaluate('window.failSnapshotOnce=false')
                     r.fulfill(status=503,json={'message':'Temporary snapshot outage'})
@@ -37,6 +41,12 @@ def run():
         assert pg.evaluate("localStorage.getItem('unrelated')")=='preserve'
         pg.click('#sharedSignIn');expect(pg.locator('#tbody tr')).to_have_count(1);assert not errors;ctx.close()
         ctx,pg,errors=page('window.noSession=true');expect(pg.locator('#sharedStatus')).to_contain_text('AR CRM')
+        pg.fill('#username','JONJ');pg.fill('#password','synthetic');pg.click('#signIn');pg.wait_for_timeout(100)
+        assert pg.evaluate('window.legacyLoginCalls||0')==0,'Owner must never submit legacy password attempts'
+        expect(pg.locator('#login')).to_be_visible()
+        pg.evaluate('window.noSession=false');pg.click('#signIn');expect(pg.locator('#tbody tr')).to_have_count(1)
+        assert pg.evaluate('window.legacyLoginCalls||0')==0;assert not errors;ctx.close()
+        ctx,pg,errors=page('window.noSession=true');expect(pg.locator('#sharedStatus')).to_contain_text('AR CRM')
         pg.fill('#username','STAFF');pg.fill('#password','synthetic');pg.click('#signIn');expect(pg.locator('#tbody tr')).to_have_count(1);assert not errors;ctx.close()
         ctx,pg,errors=page('window.hold=true');expect(pg.locator('#sharedSignIn')).to_be_disabled()
         pg.evaluate("localStorage.setItem('360-year-end-token-v1','synthetic-other');window.dispatchEvent(new StorageEvent('storage',{key:'360-year-end-token-v1',newValue:'synthetic-other',storageArea:localStorage}))")
@@ -44,6 +54,7 @@ def run():
         pg.evaluate("window.releaseCurrent({user:{id:'b605d98f-498e-4a94-94cf-e055ed2b5fcc',email:'jonj@360-llc.com'}})");pg.wait_for_timeout(100)
         assert pg.evaluate('window.rpcCalls||0')==0
         assert pg.evaluate('(k)=>localStorage.getItem(k)',KEY)=='synthetic-other';assert not errors;ctx.close()
+        ctx,pg,errors=page("localStorage.setItem('360-year-end-token-v1','synthetic-expired')");expect(pg.locator('#tbody tr')).to_have_count(1);assert pg.evaluate('window.rpcCalls')==1;assert pg.evaluate('window.legacyLoginCalls||0')==0;assert not errors;ctx.close()
         ctx,pg,errors=page("localStorage.setItem('360-year-end-token-v1','synthetic-existing')");expect(pg.locator('#tbody tr')).to_have_count(1);assert pg.evaluate('window.currentCalls||0')==0;assert not errors;ctx.close()
         ctx,pg,errors=page('window.rejectBridge=true');expect(pg.locator('#authError')).to_be_visible();expect(pg.locator('#login')).to_be_visible();assert pg.evaluate('(k)=>localStorage.getItem(k)',KEY) is None;assert not errors;ctx.close()
         ctx,pg,errors=page('window.failSnapshotOnce=true');expect(pg.locator('#authError')).to_be_visible();expect(pg.locator('#login')).to_be_visible()
